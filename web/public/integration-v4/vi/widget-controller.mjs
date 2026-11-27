@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** Tải SDK cục bộ được ghim một lần. Máy chủ không bao giờ được tải phiên bản SDK thứ hai. */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.0.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("SDK không mong muốn đã được tải"));
   sdkPromise = new Promise((resolve, reject) => {

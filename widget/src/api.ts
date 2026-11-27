@@ -9,6 +9,7 @@ export interface ApiClientConfig {
 }
 
 export interface ApiClient {
+  resumeCreation(clientTurnId: string): ReturnType<ApiClient['createCase']>;
   createCase(message: string, context?: Record<string, unknown>, clientTurnId?: string): Promise<{ case: Case; snapshot: { id: string }; aiMessage?: Message }>;
   getCase(caseId: string): Promise<{ case: Case; messages: Message[] }>;
   sendMessage(caseId: string, content: string, replyToMessageId?: string, clientTurnId?: string): Promise<Message>;
@@ -66,6 +67,10 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
   }
 
   return {
+    resumeCreation(clientTurnId) {
+      return request('POST', '/api/turns/' + encodeURIComponent(clientTurnId) + '/resume-creation',
+        config.locale ? { locale: config.locale } : {});
+    },
     async createCase(message: string, context?: Record<string, unknown>, clientTurnId?: string) {
       return request<{ case: Case; snapshot: { id: string }; aiMessage?: Message }>('POST', '/api/cases', {
         message, ...(context ? { context } : {}), ...(clientTurnId ? { clientTurnId } : {}),

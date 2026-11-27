@@ -17,7 +17,7 @@ export const navigation = [
     "slug": "widget-sdk",
     "title": "Widget SDK",
     "category": "PRIMEIROS PASSOS",
-    "summary": "Instalação, configuração e ciclo de vida do SDK 0.3.0.",
+    "summary": "Instalação, configuração e ciclo de vida do SDK 0.3.1.",
     "keywords": "react javascript frontend logout destroy"
   },
   {
@@ -67,6 +67,6 @@ export const navigation = [
     "title": "Versões e mudanças",
     "category": "RECURSOS",
     "summary": "O que está publicado e o que exige ativação.",
-    "keywords": "changelog contrato v4 MCP 0.3.0"
+    "keywords": "changelog contrato v4 MCP 0.3.1"
   }
 ] as const;

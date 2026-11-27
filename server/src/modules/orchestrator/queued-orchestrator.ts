@@ -12,7 +12,7 @@ import type { OrchestratorService } from './orchestrator.types.js';
 
 type Input = { turn?: string; caseId: string; tenantId: string; userId: string; content: string; requestId?: string; options?: Parameters<OrchestratorService['handleMessage']>[6] };
 type Outcome = { message: Message } | { error: { status: number; code: string; message: string } };
-type JobData = { inputRef: string } | { payload: string };
+type JobData = { inputRef: string } | { payload: string } | { probe: true };
 const payloadTTL = 3600;
 type QueueMode = 'inline' | 'producer' | 'worker';
 
@@ -36,10 +36,16 @@ export async function createQueuedOrchestrator(service: OrchestratorService, red
   const redis = new Redis(redisUrl, { commandTimeout: 3000, maxRetriesPerRequest: 1 });
   redis.on('error', () => log.error('Conversation cache unavailable'));
   const worker = mode === 'producer' ? undefined : new Worker<JobData, string>(name, async job => {
+    if ('probe' in job.data) return 'ready';
     // Claims and queue events can outlive their retention window on an idle queue.
     // Keep conversation contents in expiring encrypted keys. Drain pre-upgrade jobs too.
     const payload = 'payload' in job.data ? job.data.payload : await redis.get(job.data.inputRef);
-    if (!payload) throw new Error('Queued request expired');
+    const resultRef = `support:turn-result:${name}:${job.id}`;
+    if (!payload) {
+      // The previous worker may have persisted the outcome and died before BullMQ acknowledged it.
+      if (await redis.exists(resultRef)) return resultRef;
+      throw new Error('Queued request expired');
+    }
     const input = JSON.parse(decryptToken(payload)) as Input;
     let outcome: Outcome;
     try {
@@ -56,9 +62,8 @@ export async function createQueuedOrchestrator(service: OrchestratorService, red
     }
     const encoded = encryptToken(JSON.stringify(outcome));
     if ('payload' in job.data) return encoded;
-    const resultRef = `support:turn-result:${name}:${job.id}`;
-    await redis.set(resultRef, encoded, 'EX', payloadTTL);
-    await redis.del(job.data.inputRef);
+    await redis.eval("redis.call('SET',KEYS[1],ARGV[1],'EX',ARGV[2]); return redis.call('DEL',KEYS[2])",
+      2, resultRef, job.data.inputRef, encoded, payloadTTL);
     return resultRef;
   }, { connection, concurrency, maxStalledCount: 1 });
   // BullMQ attaches a closing listener for each pending wait and removes it when that job settles.
@@ -87,7 +92,16 @@ export async function createQueuedOrchestrator(service: OrchestratorService, red
   cleanup?.unref();
   if (worker) await pruneCompleted();
 
+  const probeId = 'ready-' + randomUUID();
   return {
+    async probe() {
+      if (!events || await queue.isPaused()) return false;
+      // Reuse one waiting probe during an outage. A fresh completed round trip is required.
+      const previous = await queue.getJob(probeId);
+      if (previous && ['completed', 'failed'].includes(await previous.getState())) await previous.remove();
+      const job = await queue.add('readiness', { probe: true }, { jobId: probeId });
+      return (await job.waitUntilFinished(events, 2500)) === 'ready';
+    },
     service: {
       ...service,
       async handleMessage(caseId, tenantId, userId, content, requestId, _widgetJwt, options) {

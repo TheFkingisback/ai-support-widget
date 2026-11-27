@@ -21,6 +21,8 @@ import { registerWorkspaceRoutes, type WorkspaceOptions } from './modules/worksp
 import type { TurnIdempotency } from './modules/gateway/turn-idempotency.js';
 
 export interface AppDeps {
+  originReady?: () => Promise<boolean>;
+  requireTurnId?: boolean;
   jwtSecret?: string;
   gatewayService?: GatewayService;
   rateLimiter?: RateLimiter;
@@ -129,6 +131,10 @@ export async function buildApp(opts?: AppDeps): Promise<FastifyInstance> {
   await registerSwagger(app);
 
   // Health check — verifies DB and Redis connectivity
+  app.get('/api/ready', async (_req, reply) => {
+    const ok = await opts?.originReady?.() ?? false;
+    return reply.header('Cache-Control', 'no-store').code(ok ? 200 : 503).send({ ok });
+  });
   app.get('/api/health', async (_req, reply) => {
     const timeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
       Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -162,6 +168,7 @@ export async function buildApp(opts?: AppDeps): Promise<FastifyInstance> {
       orchestratorService: opts.orchestratorService,
       escalationService: opts.escalationService,
       turnIdempotency: opts.turnIdempotency,
+      requireTurnId: opts.requireTurnId,
       suggestions: opts.suggestions,
     });
   }

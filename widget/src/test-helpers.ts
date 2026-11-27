@@ -5,6 +5,7 @@ import type { ApiClient } from './api.js';
 /** Mock API client for widget tests */
 export function createMockApiClient(overrides?: Partial<ApiClient>): ApiClient {
   return {
+    resumeCreation: vi.fn(),
     createCase: vi.fn().mockResolvedValue({
       case: mockCase(),
       snapshot: { id: 'scs_test1' },

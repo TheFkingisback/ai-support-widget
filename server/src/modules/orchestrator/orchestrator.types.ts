@@ -17,7 +17,7 @@ export interface OrchestratorService {
     userContent: string,
     requestId?: string,
     widgetJwt?: string,
-    opts?: { sid?: string; sessionExpiresAt?: number; skipUserInsert?: boolean; replyToMessageId?: string; locale?: SupportLocale },
+    opts?: { sid?: string; requiresMcp?: boolean; sessionExpiresAt?: number; skipUserInsert?: boolean; replyToMessageId?: string; locale?: SupportLocale },
   ): Promise<Message>;
 
   handleAction(

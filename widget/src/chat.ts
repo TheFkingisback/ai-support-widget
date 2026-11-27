@@ -1,96 +1,14 @@
 import type { ChatPanelConfig, ChatPanel } from './chat-types.js';
+import { createPanelLayout } from './chat-layout.js';
 import { widgetCopy } from './copy.js';
 export type { ChatPanelConfig, ChatPanel } from './chat-types.js';
 import type { Message } from './types.js';
 import { renderMessage, createCloseFlow, type ChatRendererDeps } from './chat-renderer.js';
 
 export function createChatPanel(config: ChatPanelConfig): ChatPanel {
-  const { apiClient, locale, position, onClose } = config;
+  const { apiClient, locale, onClose } = config;
   const copy = widgetCopy(locale);
-  const isLeft = position === 'bottom-left';
-
-  const panel = document.createElement('div');
-  panel.className = `ai-widget-panel${isLeft ? ' left' : ''}`;
-  panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', copy.chat);
-
-  // Header
-  const header = document.createElement('div');
-  header.className = 'ai-widget-header';
-  const title = document.createElement('h2');
-  title.className = 'ai-widget-header-title';
-  title.textContent = copy.support;
-  title.id = 'ai-widget-title';
-  panel.setAttribute('aria-labelledby', 'ai-widget-title');
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'ai-close-btn';
-  closeBtn.textContent = '\u2715';
-  closeBtn.setAttribute('aria-label', copy.minimize);
-  closeBtn.addEventListener('click', onClose);
-  const endBtn = document.createElement('button');
-  endBtn.className = 'ai-end-btn';
-  endBtn.textContent = copy.end;
-  endBtn.setAttribute('aria-label', copy.endLabel);
-  endBtn.style.display = 'none';
-  header.appendChild(title);
-  if (config.handoffUrl) {
-    const support = document.createElement('a');
-    support.href = config.handoffUrl;
-    support.textContent = copy.humanHelp;
-    support.className = 'ai-widget-handoff';
-    support.target = '_blank';
-    support.rel = 'noopener noreferrer';
-    header.appendChild(support);
-  }
-  header.appendChild(endBtn);
-  header.appendChild(closeBtn);
-
-  // Messages
-  const messagesEl = document.createElement('div');
-  messagesEl.className = 'ai-widget-messages';
-  messagesEl.setAttribute('role', 'log');
-  messagesEl.setAttribute('aria-live', 'polite');
-  messagesEl.setAttribute('aria-label', copy.messages);
-
-  // Input
-  const inputBar = document.createElement('div');
-  inputBar.className = 'ai-widget-input';
-  inputBar.setAttribute('role', 'form');
-  inputBar.setAttribute('aria-label', copy.composer);
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.dir = 'auto';
-  input.placeholder = copy.placeholder;
-  input.setAttribute('aria-label', copy.messageLabel);
-  const sendBtn = document.createElement('button');
-  sendBtn.textContent = copy.send;
-  sendBtn.setAttribute('aria-label', copy.sendLabel);
-  inputBar.appendChild(input);
-  inputBar.appendChild(sendBtn);
-
-  panel.appendChild(header);
-  panel.appendChild(messagesEl);
-  panel.appendChild(inputBar);
-
-  const suggestion = document.createElement('details');
-  suggestion.className = 'ai-suggestion';
-  const summary = document.createElement('summary');
-  summary.textContent = copy.suggest;
-  const ideaForm = document.createElement('form');
-  const idea = document.createElement('textarea');
-  idea.dir = 'auto';
-  idea.required = true;
-  idea.maxLength = 2000;
-  idea.placeholder = copy.suggestPrompt;
-  idea.setAttribute('aria-label', copy.suggestPrompt);
-  const submitIdea = document.createElement('button');
-  submitIdea.type = 'submit';
-  submitIdea.textContent = copy.suggestSend;
-  const ideaStatus = document.createElement('span');
-  ideaStatus.setAttribute('role', 'status');
-  ideaForm.append(idea, submitIdea, ideaStatus);
-  suggestion.append(summary, ideaForm);
-  panel.appendChild(suggestion);
+  const { panel, input, sendBtn, endBtn, suggestion, ideaForm, idea, submitIdea, ideaStatus, messagesEl } = createPanelLayout(config, copy);
 
   let caseId: string | null = config.initialCaseId ?? null;
   let sending = false;
@@ -138,7 +56,9 @@ export function createChatPanel(config: ChatPanelConfig): ChatPanel {
     sending = true;
     const typing = showTyping();
     try {
-      const aiMsg = await apiClient.sendMessage(caseId, text, lastAssistantMessageId);
+      const turn = await config.pending?.start(caseId, text, lastAssistantMessageId);
+      const aiMsg = await apiClient.sendMessage(caseId, text, turn ? turn.replyTo : lastAssistantMessageId, turn?.id ?? crypto.randomUUID());
+      if (turn) config.pending?.clear(turn.id);
       typing.remove();
       appendRendered(aiMsg);
     } catch {
@@ -189,21 +109,33 @@ export function createChatPanel(config: ChatPanelConfig): ChatPanel {
 
     const typing = showTyping();
     try {
+      const restored = !previousDraft && config.pending?.read()?.id;
       if (previousDraft?.text !== text) {
         const context = !caseId ? (config.getContext ? config.getContext() : config.context) : undefined;
         previousDraft = { text, id: globalThis.crypto?.randomUUID?.(), context: context && JSON.parse(JSON.stringify(context)) as Record<string, unknown> };
       }
-      const turnId = previousDraft.id;
+      const turn = await config.pending?.start(caseId, text, lastAssistantMessageId);
+      const turnId = turn?.id ?? previousDraft.id;
       let aiMsg: Message;
-      if (!caseId) {
-        const result = await apiClient.createCase(text, previousDraft.context, turnId);
+      if (!caseId || turn?.caseId === null) {
+        const create = () => apiClient.createCase(text, previousDraft?.context, turnId);
+        const result = restored && restored === turnId ? await apiClient.resumeCreation(restored).catch(error => {
+          if (error?.error === 'TURN_NOT_FOUND' || error?.error === 'TURN_CONTEXT_PENDING' || error?.statusCode === 404) return create();
+          throw error;
+        }) : await create();
         caseId = result.case.id;
         suggestion.hidden = false;
         config.onCaseCreated?.(caseId);
         endBtn.style.display = '';
-        aiMsg = result.aiMessage ?? await apiClient.sendMessage(caseId, text, lastAssistantMessageId);
+        if (result.aiMessage) aiMsg = result.aiMessage;
+        else {
+          if (turn) config.pending?.clear(turn.id);
+          const followup = await config.pending?.start(caseId, text, lastAssistantMessageId);
+          aiMsg = await apiClient.sendMessage(caseId, text, lastAssistantMessageId, followup?.id ?? crypto.randomUUID());
+          if (followup) config.pending?.clear(followup.id);
+        }
       } else {
-        aiMsg = await apiClient.sendMessage(caseId, text, lastAssistantMessageId, turnId);
+        aiMsg = await apiClient.sendMessage(caseId, text, turn ? turn.replyTo : lastAssistantMessageId, turnId);
       }
       typing.remove();
       const userMsg: Message = {
@@ -214,6 +146,7 @@ export function createChatPanel(config: ChatPanelConfig): ChatPanel {
       appendRendered(aiMsg);
       input.value = '';
       previousDraft = undefined;
+      if (turn) config.pending?.clear(turn.id);
     } catch (failure) {
       typing.remove();
       const unknown = failure && typeof failure === 'object' && 'error' in failure && failure.error === 'TURN_OUTCOME_UNKNOWN';

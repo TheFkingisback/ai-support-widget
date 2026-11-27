@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** 載入固定的本地 SDK 一次。主機絕不能載入第二個 SDK 版本。 */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.0.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("已載入意外的 SDK"));
   sdkPromise = new Promise((resolve, reject) => {

@@ -1,6 +1,6 @@
 # Haɗin kai na tallafi · kwangila v4
 
-**SDK 0.3.0 · Littafin baya, gaba da aiki**
+**SDK 0.3.1 · Littafin baya, gaba da aiki**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Sabbin hotuna suna wucewa ta ingantawa, gyarawa, ragewa da kasafin kuɗi kafin a
 
 Mahaɗin shine hoton farkon tattaunawar, ba tambaya ta ainihin lokaci ba. Sanar da timestamps da tushe. `updateContext()` yana aiki don shari'ar gaba; don bayanan yanzu yayin tattaunawa, yi amfani da kayan aikin karatu da aka amince da su.
 
-## 9. Frontend da SDK 0.3.0
+## 9. Frontend da SDK 0.3.1
 
 Bada SDK da aka gyara daga kunshin ko daga URL na jama'a. Bincika SHA-256 tare da `widget.manifest.json`. Guji rubutun da aka maimaita, sigar da ke shawagi da cache na JWT. Mai sarrafa nuni a `widget-controller.mjs` yana haɗawa bayan bootstrap, yana jira onOpen, yana sabuntawa kuma yana hana haɗawa da latti bayan fita.
 

@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** قم بتحميل SDK المحلي المثبت مرة واحدة. يجب ألا يقوم المضيف أبدًا بتحميل إصدار SDK ثانٍ. */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.0.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("تم تحميل SDK غير متوقع بالفعل"));
   sdkPromise = new Promise((resolve, reject) => {

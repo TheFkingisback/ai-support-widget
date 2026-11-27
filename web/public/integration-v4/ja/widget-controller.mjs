@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** 固定されたローカルSDKを一度だけ読み込みます。ホストは2つ目のSDKバージョンを読み込んではいけません。 */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.0.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("予期しないSDKが既に読み込まれています"));
   sdkPromise = new Promise((resolve, reject) => {

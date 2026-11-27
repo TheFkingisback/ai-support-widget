@@ -37,7 +37,7 @@ export async function createIntegrationCredential(store: SessionStore, tenantId:
 
 export function issueWidgetSession(record: IntegrationCredential, data: z.output<typeof sessionBody>, secret: string, sid = crypto.randomUUID()) {
   const { userId, userEmail, userRoles, plan } = data;
-  const session = jwt.sign({ userId, userEmail, userRoles, plan, sid, tenantId: record.tenantId, purpose: 'widget', integrationId: record.id }, secret, {
+  const session = jwt.sign({ userId, userEmail, userRoles, plan, sid, ...(data.mcpServers?.length ? { requiresMcp: true } : {}), tenantId: record.tenantId, purpose: 'widget', integrationId: record.id }, secret, {
     algorithm: 'HS256', issuer: TOKEN_ISSUER, audience: WIDGET_AUDIENCE,
     subject: data.userId, expiresIn: WIDGET_SESSION_SECONDS,
   });

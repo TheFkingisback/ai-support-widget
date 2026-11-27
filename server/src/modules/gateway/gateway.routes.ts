@@ -7,8 +7,10 @@ import type { OrchestratorService } from '../orchestrator/orchestrator.service.j
 import type { EscalationService } from '../escalation/escalation.service.js';
 import { errorCode, log } from '../../shared/logger.js';
 import { validateBody } from '../../shared/validation.js';
+import { turnInput } from './turn-input.js';
 import { registerExtraGatewayRoutes } from './gateway-extra.routes.js';
 import type { TurnIdempotency } from './turn-idempotency.js';
+import { registerCreationRecovery } from './resume-creation.js';
 import { matchLocale } from '@ai-support/shared/locales';
 import type { createSuggestionStore } from '../workspaces/suggestions.js';
 
@@ -39,6 +41,7 @@ interface RouteOpts {
   orchestratorService?: OrchestratorService;
   escalationService?: EscalationService;
   turnIdempotency?: TurnIdempotency;
+  requireTurnId?: boolean;
   suggestions?: ReturnType<typeof createSuggestionStore>;
 }
 
@@ -47,6 +50,8 @@ export async function registerGatewayRoutes(
   opts: RouteOpts,
 ): Promise<void> {
   const { service, rateLimiter, snapshotService, orchestratorService, escalationService, turnIdempotency } = opts;
+  if (turnIdempotency && snapshotService && orchestratorService)
+    registerCreationRecovery(app, turnIdempotency, service, snapshotService, orchestratorService, rateLimiter);
   if (opts.suggestions) {
     const suggestions = opts.suggestions;
     app.post<{ Params: { caseId: string } }>('/api/cases/:caseId/suggestions', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -69,7 +74,7 @@ export async function registerGatewayRoutes(
       await rateLimiter?.check(`create:${tenantId}:${userId}`, 10, 60_000, reqId);
 
       await rateLimiter?.check(`turn-tenant:${tenantId}`, 120, 60_000, reqId);
-      const data = validateBody(createCaseBody, request.body);
+      const data = validateBody(createCaseBody, turnInput(request.body, request.headers['idempotency-key'], opts.requireTurnId));
       async function createTurn() {
         await snapshotService?.prepareContext?.(tenantId, userId, data.context);
         const result = await service.createCase(tenantId, userId, data.message, reqId);
@@ -100,7 +105,7 @@ export async function registerGatewayRoutes(
               ? request.headers.authorization.slice(7) : undefined;
             aiMessage = await orchestratorService.handleMessage(
               result.case.id, tenantId, userId, data.message, reqId, rawJwt,
-              { sid: request.authPayload.sid, sessionExpiresAt: request.authPayload.exp, skipUserInsert: true, ...(data.locale ? { locale: data.locale } : {}) },
+              { sid: request.authPayload.sid, ...(request.authPayload.requiresMcp && { requiresMcp: true }), sessionExpiresAt: request.authPayload.exp, skipUserInsert: true, ...(data.locale ? { locale: data.locale } : {}) },
             );
           } catch (err) {
             log.warn('Orchestrator failed on case creation', reqId, {
@@ -150,7 +155,7 @@ export async function registerGatewayRoutes(
       await rateLimiter?.check(`msg:${tenantId}:${userId}`, 30, 60_000, reqId);
 
       await rateLimiter?.check(`turn-tenant:${tenantId}`, 120, 60_000, reqId);
-      const msgData = validateBody(addMessageBody, request.body);
+      const msgData = validateBody(addMessageBody, turnInput(request.body, request.headers['idempotency-key'], opts.requireTurnId));
 
       async function addTurn() {
         if (orchestratorService) {
@@ -158,7 +163,7 @@ export async function registerGatewayRoutes(
             ? request.headers.authorization.slice(7) : undefined;
           const aiMessage = await orchestratorService.handleMessage(
             caseId, tenantId, userId, msgData.content, reqId, rawJwt,
-            { sid: request.authPayload.sid, sessionExpiresAt: request.authPayload.exp, replyToMessageId: msgData.replyToMessageId, ...(msgData.locale ? { locale: msgData.locale } : {}) },
+            { sid: request.authPayload.sid, ...(request.authPayload.requiresMcp && { requiresMcp: true }), sessionExpiresAt: request.authPayload.exp, replyToMessageId: msgData.replyToMessageId, ...(msgData.locale ? { locale: msgData.locale } : {}) },
           );
           return { message: aiMessage };
         }

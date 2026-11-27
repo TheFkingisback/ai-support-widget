@@ -23,6 +23,8 @@ COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=production-deps /app/server ./server
 COPY --from=build /app/shared ./shared
 COPY --from=build /app/server/dist ./server/dist
+COPY server/ops ./server/ops
+COPY server/src/migrations ./server/src/migrations
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
   && mkdir -p /app/server/logs && chown -R appuser:appgroup /app/server
 WORKDIR /app/server

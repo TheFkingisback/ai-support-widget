@@ -1,4 +1,5 @@
 import { sessionIdentity } from './session-identity.js';
+import { pendingTurns } from './pending-turn.js';
 import { widgetCopy } from './copy.js';
 import type { WidgetConfig } from './types.js';
 import { getStyles } from './styles.js';
@@ -49,6 +50,7 @@ export class AISupportWidget {
     let generation = 0;
     let opening: Promise<void> | null = null;
     const abort = new AbortController();
+    const pending = identity && globalThis.crypto?.subtle ? pendingTurns(identity, config.apiUrl, abort.signal) : undefined;
     try { localStorage.removeItem(`ai_support_${tenantKey}_caseId`); } catch { /* unavailable */ }
     const clearStored = () => { if (identity) clearCaseId(identity); };
     const saveStored = (id: string) => { if (!disposed && identity) saveCaseId(identity, id); };
@@ -97,6 +99,7 @@ export class AISupportWidget {
     let panelVisible = false;
 
     function handleCaseClosed(): void {
+      pending?.clear();
       clearStored();
       if (chatPanel) {
         chatPanel.destroy();
@@ -130,14 +133,17 @@ export class AISupportWidget {
       if (chatPanel) return;
 
       // Try to restore a previous session from localStorage
-      const storedCaseId = identity ? loadCaseId(identity) : null;
+      const storedCaseId = pending?.read()?.expectedCaseId ?? (identity ? loadCaseId(identity) : null);
       if (storedCaseId) {
         try {
           const { case: caseData, messages } = await apiClient.getCase(storedCaseId);
           if (disposed || generation !== version) return;
           if (caseData.status === 'active' && sessionIdentity(jwt, tenantKey) === identity) {
+            await pending?.restore(storedCaseId, messages.map(message => message.id));
+            if (disposed || generation !== version) return;
+            saveStored(storedCaseId);
             chatPanel = createChatPanel({
-              apiClient, locale, position, handoffUrl,
+              apiClient, locale, position, handoffUrl, pending,
               onClose: minimize, onCaseClosed: handleCaseClosed,
               getContext: () => config.context,
               initialCaseId: storedCaseId,
@@ -148,16 +154,18 @@ export class AISupportWidget {
             return;
           }
           // Case is closed — clear and start fresh
+          pending?.clear();
           clearStored();
-        } catch {
-          // Case not found or error — clear and start fresh
+        } catch (error) {
+          if (disposed || generation !== version) return;
+          if ((error as { statusCode?: number })?.statusCode !== 404) throw error;
           clearStored();
         }
       }
 
       if (disposed || generation !== version) return;
       chatPanel = createChatPanel({
-        apiClient, locale, position, handoffUrl,
+        apiClient, locale, position, handoffUrl, pending,
         onClose: minimize, onCaseClosed: handleCaseClosed,
         getContext: () => config.context,
         onCaseCreated: saveStored,
@@ -195,8 +203,10 @@ export class AISupportWidget {
     }
 
     function destroy(): void {
+      if (disposed) return;
       disposed = true;
       abort.abort();
+      pending?.clear();
       clearStored();
       close();
       host.remove();

@@ -45,7 +45,7 @@ button { font: inherit; cursor: pointer }
 <li><a href="#section-6">6. Bắt buộc phải có ngữ cảnh và danh tính chính xác</a></li>
 <li><a href="#section-7">7. Các trường, giới hạn và chuẩn hóa</a></li>
 <li><a href="#section-8">8. Privacidade e persistência</a></li>
-<li><a href="#section-9">9. Frontend e SDK 0.3.0</a></li>
+<li><a href="#section-9">9. Frontend e SDK 0.3.1</a></li>
 <li><a href="#section-10">10. Logout, permissões e histórico</a></li>
 <li><a href="#section-11">11. CORS, CSP, PWA e acesso</a></li>
 <li><a href="#section-12">12. Servidores MCP na sessão</a></li>
@@ -57,7 +57,7 @@ button { font: inherit; cursor: pointer }
 </ul>
 </div>
 </nav></aside><main><h1 id="section-0">Tích hợp hỗ trợ · hợp đồng v4</h1>
-<p><strong>SDK 0.3.0 · Hướng dẫn backend, frontend và vận hành</strong></p>
+<p><strong>SDK 0.3.1 · Hướng dẫn backend, frontend và vận hành</strong></p>
 <h2 id="section-1">1. Cách hoạt động</h2>
 <p>Backend của bạn xác thực người dùng, chiếu ngữ cảnh được ủy quyền và cấp một phiên 15 phút. Trong cuộc gọi cấp, nó có thể bao gồm các máy chủ MCP có sẵn cho người đó. Trình duyệt nhận JWT của tiện ích và ngữ cảnh.</p>
 <h2 id="section-2">2. Môi trường và trách nhiệm</h2>
@@ -229,7 +229,7 @@ Content-Type: application/json
 <p>Projetar os dados antes de enviá-los: nunca encaminhar headers, cookies, JWTs, credenciais, strings de conexão, URLs assinadas, conteúdo binário, dados de outros usuários ou exportações brutas. Substituir segredos por referências de suporte. Não enviar o PRD inteiro ou logs completos como base de conhecimento.</p>
 <p>Novos snapshots passam por validação, redação, redução e orçamento antes da gravação. Mensagens e resultados de ferramentas têm tratamento de padrões conhecidos de segredos. Essa proteção é complementar: não é um classificador infalível de dados pessoais, não corrige retroativamente registros históricos nem substitui a projeção do cliente.</p>
 <p>O contexto é um snapshot do início da conversa, não uma consulta em tempo real. Informar timestamps e fontes. <code>updateContext()</code> vale para o próximo caso; para dados atuais durante uma conversa, usar ferramenta de leitura homologada.</p>
-<h2 id="section-9">9. Frontend e SDK 0.3.0</h2>
+<h2 id="section-9">9. Frontend e SDK 0.3.1</h2>
 <p>Servir o SDK fixado do pacote ou da URL pública. Conferir SHA-256 com <code>widget.manifest.json</code>. Evitar script duplicado, versão flutuante e cache de JWT. O controlador de referência em <code>widget-controller.mjs</code> monta após bootstrap, aguarda onOpen, renovar e impede montagem tardia após logout.</p>
 <pre><code class="language-js">const controller = mountSupport({
   apiUrl: 'https://support-ai.pontes.uk',

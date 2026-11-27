@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** పిన్ చేయబడిన స్థానిక SDKని ఒకసారి లోడ్ చేయండి. హోస్ట్ ఎప్పుడూ రెండవ SDK వెర్షన్‌ను లోడ్ చేయకూడదు. */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.0.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("అనుకోని SDK ఇప్పటికే లోడ్ చేయబడింది"));
   sdkPromise = new Promise((resolve, reject) => {

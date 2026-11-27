@@ -1,4 +1,5 @@
 import { and, eq, desc } from 'drizzle-orm';
+import { synchronousWrites } from '../../shared/readiness.js';
 import { pgTable, text, jsonb, timestamp, bigserial } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { AppError } from '../../shared/errors.js';
@@ -22,7 +23,7 @@ export interface ActionStore {
 const scope = (p: Principal) => and(eq(actionProposals.tenantId, p.tenantId),
   eq(actionProposals.userId, p.userId), eq(actionProposals.caseId, p.caseId));
 /** Claim transitions atomically before calling a provider. No connection is held during network I/O. */
-export function createActionStore(db: PostgresJsDatabase): ActionStore {
+export function createActionStore(db: PostgresJsDatabase, requireSync = false): ActionStore {
   return {
     async latest(p) {
       const rows = await db.select().from(actionProposals).where(scope(p))
@@ -34,7 +35,8 @@ export function createActionStore(db: PostgresJsDatabase): ActionStore {
       const rows = await db.update(actionProposals).set({ state: p.state,
         presentedMessageId: p.presentedMessageId, confirmationMessageId: p.confirmationMessageId,
         updatedAt: new Date(),
-      }).where(and(scope(p), eq(actionProposals.id, p.id), eq(actionProposals.state, expected))).returning({ id: actionProposals.id });
+      }).where(and(scope(p), eq(actionProposals.id, p.id), eq(actionProposals.state, expected),
+        requireSync && p.state === 'executing' ? synchronousWrites : undefined)).returning({ id: actionProposals.id });
       if (!rows.length) throw new AppError(409, 'ACTION_STATE_CONFLICT', 'Proposal is unavailable');
     },
   };

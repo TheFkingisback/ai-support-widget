@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** Carregue o SDK local fixado uma vez. O host nunca deve carregar uma segunda versão do SDK. */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.0.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("SDK inesperado já carregado"));
   sdkPromise = new Promise((resolve, reject) => {

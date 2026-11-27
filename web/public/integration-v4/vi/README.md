@@ -2,7 +2,7 @@
 
 Giải nén ZIP và chạy `node server.mjs` bằng Node.js 22 trở lên. Mở URL loopback được in trong terminal. Mở trò chuyện hỗ trợ và hỏi tại sao quá trình nhập không thành công. Câu trả lời xác định hàng 42 và hiển thị các tham chiếu nhập và lỗi tổng hợp. Đặt lại mẫu để bắt đầu một cuộc trò chuyện mới.
 
-`server.mjs` phục vụ mẫu trên máy tính của bạn. `starter/sample.js` chạy trong trình duyệt và trả lời bằng các thiết bị cục bộ. `widget.v0.3.0.js` là bản phát hành tiện ích được ghim. So sánh SHA-256 của nó với `widget.manifest.json`.
+`server.mjs` phục vụ mẫu trên máy tính của bạn. `starter/sample.js` chạy trong trình duyệt và trả lời bằng các thiết bị cục bộ. `widget.v0.3.1.js` là bản phát hành tiện ích được ghim. So sánh SHA-256 của nó với `widget.manifest.json`.
 
 Mẫu đã tải xuống mở bằng ngôn ngữ của bộ công cụ này. Thêm `?lang=sr-Latn`, `?lang=sr-Cyrl` hoặc `?lang=ar` để kiểm tra một ngôn ngữ có sẵn khác. Truyền ngôn ngữ đã chọn của người dùng khi gắn SDK vào ứng dụng của bạn.
 

@@ -2,7 +2,7 @@
 
 解壓縮 ZIP 檔案，並使用 Node.js 22 或更高版本執行 `node server.mjs`。開啟終端機中顯示的迴路 URL。開啟支援聊天並詢問匯入失敗的原因。回覆會識別第 42 行並顯示合成匯入和錯誤參考。重設範例以開始新的對話。
 
-`server.mjs` 在您的電腦上提供範例。`starter/sample.js` 在瀏覽器中執行並使用本地固定資料回應。`widget.v0.3.0.js` 是固定的小工具版本。將其 SHA-256 與 `widget.manifest.json` 進行比較。
+`server.mjs` 在您的電腦上提供範例。`starter/sample.js` 在瀏覽器中執行並使用本地固定資料回應。`widget.v0.3.1.js` 是固定的小工具版本。將其 SHA-256 與 `widget.manifest.json` 進行比較。
 
 下載的範例會以本套件的語言開啟。附加 `?lang=sr-Latn`、`?lang=sr-Cyrl` 或 `?lang=ar` 以檢查其他可用的地區設定。在您的應用程式中掛載 SDK 時傳遞使用者選定的地區設定。
 

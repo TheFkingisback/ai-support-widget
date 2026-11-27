@@ -70,9 +70,10 @@ if [[ ! -L "$release/.env.prod" ]]; then ln -s "$private_env" "$release/.env.pro
 compose=(docker compose -p "$project" --env-file "$private_env")
 if [[ -f "$mail_env" ]]; then compose+=(--env-file "$mail_env"); fi
 
-for migration in "$release"/server/src/migrations/[0-9][0-9][0-9]-*.sql; do
-  docker exec -i "$db_id" psql -v ON_ERROR_STOP=1 -1 -U aiwidget -d aiwidget < "$migration"
-done
+baseline=()
+if [[ "$(basename "$old_server")" == launch-be3d77a93732 ]]; then baseline+=(--baseline-be3d77a93732); fi
+"${compose[@]}" -f "$release/docker-compose.prod.yml" -f "$release/images.override.yml" \
+  run --rm --no-deps -T server node ops/migrate.mjs "${baseline[@]}"
 docker exec "$redis_id" redis-cli CONFIG SET appendonly yes maxmemory-policy noeviction maxmemory 0 | grep -qx OK
 
 activate() {

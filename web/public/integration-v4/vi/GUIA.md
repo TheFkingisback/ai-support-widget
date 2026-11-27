@@ -1,6 +1,6 @@
 # Tích hợp hỗ trợ · hợp đồng v4
 
-**SDK 0.3.0 · Hướng dẫn backend, frontend và vận hành**
+**SDK 0.3.1 · Hướng dẫn backend, frontend và vận hành**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Novos snapshots passam por validação, redação, redução e orçamento antes 
 
 O contexto é um snapshot do início da conversa, não uma consulta em tempo real. Informar timestamps e fontes. `updateContext()` vale para o próximo caso; para dados atuais durante uma conversa, usar ferramenta de leitura homologada.
 
-## 9. Frontend e SDK 0.3.0
+## 9. Frontend e SDK 0.3.1
 
 Servir o SDK fixado do pacote ou da URL pública. Conferir SHA-256 com `widget.manifest.json`. Evitar script duplicado, versão flutuante e cache de JWT. O controlador de referência em `widget-controller.mjs` monta após bootstrap, aguarda onOpen, renovar e impede montagem tardia após logout.
 

@@ -2,7 +2,7 @@
 
 Cire ZIP ɗin kuma gudanar da `node server.mjs` ta amfani da Node.js 22 ko kuma daga baya. Bude URL ɗin loopback da aka buga a cikin tashar. Bude tattaunawar tallafi kuma tambayi dalilin da yasa shigo da bayanan ya gaza. Amsar ta gano jere na 42 kuma tana nuna shigo da bayanan na roba da kuma nassoshin kuskure. Sake saita samfurin don fara sabuwar tattaunawa.
 
-`server.mjs` yana ba da samfurin a kwamfutarka. `starter/sample.js` yana gudana a cikin burauzar kuma yana amsawa da kayan aiki na gida. `widget.v0.3.0.js` shine fitowar widget ɗin da aka ɗora. Kwatanta SHA-256 ɗinsa da `widget.manifest.json`.
+`server.mjs` yana ba da samfurin a kwamfutarka. `starter/sample.js` yana gudana a cikin burauzar kuma yana amsawa da kayan aiki na gida. `widget.v0.3.1.js` shine fitowar widget ɗin da aka ɗora. Kwatanta SHA-256 ɗinsa da `widget.manifest.json`.
 
 Samfurin da aka sauke yana buɗewa a cikin yaren wannan kit ɗin. Ƙara `?lang=sr-Latn`, `?lang=sr-Cyrl`, ko `?lang=ar` don duba wani yaren da ke akwai. Ba da yaren da mai amfani ya zaɓa lokacin da ake ɗora SDK a cikin aikace-aikacenku.
 

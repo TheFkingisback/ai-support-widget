@@ -1,0 +1,34 @@
+services:
+  pix-receipts:
+    profiles: ["pix-receipts"]
+    image: ${SERVER_IMAGE:?Set the server image pinned by digest}
+    env_file: ${PIX_RECEIPTS_ENV_FILE:-/dev/null}
+    command: ["node", "ops/reconcile-pix.mjs", "--watch"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+  server:
+    image: ${SERVER_IMAGE:?Set the server image pinned by digest}
+    env_file: ${SERVER_ENV_FILE:?Set the private runtime environment file}
+    environment:
+      PORT: 3005
+      TURN_QUEUE_MODE: inline
+      REQUIRE_SYNC_STANDBY: "1"
+      REQUIRE_TURN_ID: "1"
+    restart: unless-stopped
+    stop_grace_period: 2m
+    ports:
+      - "127.0.0.1:${API_PORT:-3005}:3005"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3005/api/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+  web:
+    image: ${WEB_IMAGE:?Set the web image pinned by digest}
+    environment:
+      HOSTNAME: 0.0.0.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3006}:3000"

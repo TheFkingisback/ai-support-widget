@@ -524,3 +524,11 @@
 - Added recoverable turn reservations, scoped Redis conversation leases, shared rate limits and expiring encrypted queue payloads. The SDK 0.2.5 keeps the original context across retries.
 - Configured GitHub Actions to scan Git history and run release verification with disposable PostgreSQL and Redis. Historical credential examples are identified by original commit, path, rule and line.
 - Validated locally with 359 server tests, 41 web tests, 34 widget tests and two integration contract tests. Production and development dependency audits reported zero vulnerabilities. Verified all three builds, 24 locale catalogs and both downloadable archives.
+
+## 2026-11-27 — Private two-origin release and confirmed-turn recovery
+
+- Added digest-based application activation, a serialized migration ledger and a readiness probe that exercises PostgreSQL writes and the BullMQ worker. The private Compose requires durable synchronous database commits and stable client turn IDs.
+- Packaged widget 0.3.1 and added authenticated conversation recovery after a lost response. Added an optional Pix receipt reconciler that updates the original turn and history without dispatching a second action.
+- Verified 346 server, 36 widget, 40 web and two integration contract tests. Verified the production web build, server image, locale catalogs, and downloadable assets.
+- Two local API processes shared a session and proposal. After the synthetic Pix receiver committed, the drill killed its worker, stopped the old PostgreSQL and Redis primaries and promoted their replicas. Replaying the confirmation returned the stored reply, with one dispatch, one receipt and one reconciliation audit event. Restored the database with pgvector and verified the proposal and history.
+- Chromium retried the lost HTTP response with the same turn ID. Reload restored the conversation without a new send. Release artifacts and tests are local. Private acceptance on the two FKB hosts and the coordinated eight-product routing exercise remain pending.

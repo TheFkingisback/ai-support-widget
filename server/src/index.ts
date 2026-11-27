@@ -6,6 +6,7 @@ import { buildApp } from './app.js';
 import { getEnv } from './shared/env.js';
 import { errorCode, log, setLogLevel } from './shared/logger.js';
 import { getDb } from './shared/db.js';
+import { originReadiness } from './shared/readiness.js';
 import { createGatewayService } from './modules/gateway/gateway.service.js';
 import { createSnapshotService } from './modules/snapshot/snapshot.service.js';
 import { createContextService } from './modules/context/context.service.js';
@@ -60,7 +61,7 @@ async function main() {
     costRecorder: costSvc,
     tenantService,
     resolveMcp: sessionMcp.resolve,
-    actions: createActionService(createActionStore(db), gateway),
+    actions: createActionService(createActionStore(db, env.REQUIRE_SYNC_STANDBY === '1'), gateway),
     apiKey: env.OPENROUTER_API_KEY,
     modelPolicy: 'fast',
   });
@@ -93,6 +94,8 @@ async function main() {
   } : undefined;
 
   const app = await buildApp({
+    originReady: queue ? originReadiness(db, queue.probe, env.REQUIRE_SYNC_STANDBY === '1') : undefined,
+    requireTurnId: env.REQUIRE_TURN_ID === '1',
     jwtSecret: env.WIDGET_JWT_SECRET,
     sessionRouteOpts: {
       mcp: sessionMcp, rateLimiter: limiter, store: sessionStore, tenantService, widgetSecret: env.WIDGET_JWT_SECRET, adminAuth,

@@ -1,6 +1,6 @@
 # Ujumuishaji wa usaidizi · mkataba v4
 
-**SDK 0.3.0 · Mwongozo wa backend, frontend na uendeshaji**
+**SDK 0.3.1 · Mwongozo wa backend, frontend na uendeshaji**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Picha mpya hupitia uthibitisho, uhariri, upunguzaji na bajeti kabla ya kurekodiw
 
 Muktadha ni picha ya mwanzo wa mazungumzo, si swali la wakati halisi. Toa mihuri ya muda na vyanzo. `updateContext()` inatumika kwa kesi inayofuata; kwa data ya sasa wakati wa mazungumzo, tumia zana ya kusoma iliyoidhinishwa.
 
-## 9. Frontend na SDK 0.3.0
+## 9. Frontend na SDK 0.3.1
 
 Toa SDK iliyobandikwa kutoka kwenye kifurushi au URL ya umma. Thibitisha SHA-256 na `widget.manifest.json`. Epuka hati rudufu, toleo linaloelea na akiba ya JWT. Kidhibiti cha marejeleo katika `widget-controller.mjs` huweka baada ya kuanzisha, husubiri onOpen, hufanya upya na kuzuia kuweka kuchelewa baada ya kuingia.
 

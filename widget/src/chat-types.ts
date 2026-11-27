@@ -1,5 +1,6 @@
 import type { ApiClient } from './api.js';
 import type { Message } from './types.js';
+import type { pendingTurns } from './pending-turn.js';
 
 export interface ChatPanelConfig {
   apiClient: ApiClient;
@@ -13,6 +14,7 @@ export interface ChatPanelConfig {
   initialCaseId?: string;
   initialMessages?: Message[];
   onCaseCreated?: (caseId: string) => void;
+  pending?: ReturnType<typeof pendingTurns>;
 }
 
 export interface ChatPanel {

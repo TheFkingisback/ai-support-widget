@@ -37,6 +37,7 @@ export function createOrchestratorService(deps: OrchestratorDeps): OrchestratorS
         : await gatewayService.addMessage(caseId, tenantId, userId, 'user', userContent, undefined, requestId);
       const actor = { caseId, tenantId, userId, sid: opts?.sid ?? '', expiresAt: opts?.sessionExpiresAt };
       const servers = await resolveMcp?.(tenantId, userId, opts?.sid) ?? [];
+      if (opts?.requiresMcp && !servers.length) throw new AppError(401, 'SESSION_MCP_EXPIRED', 'Renew the support session to restore its tools');
       const catalog = await discover(servers, actor, requestId);
       if (deps.actions && humanMessage) {
         const actionReply = await deps.actions.respond(actor, catalog, humanMessage, messages, opts?.replyToMessageId, requestId, opts?.locale);
