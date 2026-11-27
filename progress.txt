@@ -557,3 +557,10 @@
 - All three commercial applications run the immutable release and share the FKB writer. The proxied public A record still sends requests to Edu, whose Nginx now uses the new release. All 30 public health requests across the transition returned HTTP 200, with a maximum response time of 43.12 seconds.
 - Verified a commercial-domain session, real model response, cross-origin history, deduplicated replay, conflict 409, ownership 404, and the hash of the served 0.3.1 SDK. Removed the synthetic production test credential, conversation and tenant. The two new independent backups passed restore on their respective hosts.
 - The authorized Cloudflare account change increased the origin allowance from 3 to 5 and the monthly base from USD 10 to USD 20. Created all three monitored Support-AI pools and the disabled hostname balancer. Each pool uses a separate named tunnel, a commercial Host header and the configured ENAM health-check region. The FKB1 pool is the fallback.
+
+## Three-origin domain load balancer active, 27 November 2026
+
+- Enabled only the existing Cloudflare load balancer for support-ai.pontes.uk at 15:23 UTC. Verified all three pools, equal weights, random routing, no session affinity and FKB1 fallback. The underlying proxied A record still targets Edu.
+- Confirmed two batches of 18 public HTTP 200 requests in the private ingress logs. Every request in both batches matched exactly one host. The last batch reached FKB1 eight times, FKB2 eight times and Edu twice.
+- The balanced hostname issued a widget session and served a real model reply, history and duplicate submission. Verified identical history at all origins, a single stored result, a conflicting turn rejected with 409 and cross-user access rejected with 404.
+- All three production host checks passed, including synchronous PostgreSQL and Redis replication between the FKBs. Refreshed the live production evidence. Activation used the existing shared account subscription, which currently reports seven origins and USD 30/month.
