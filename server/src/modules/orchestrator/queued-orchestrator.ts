@@ -7,7 +7,7 @@ import { currentTurn, inTurn } from '../gateway/turn-identity.js';
 import { retryable } from '../gateway/turn-idempotency.js';
 import { withTenantCapacity } from './tenant-capacity.js';
 import { Queue, QueueEvents, Worker } from 'bullmq';
-import { redisOptions } from '../../shared/redis-options.js';
+import { bullNamespace, redisNamespace, redisOptions } from '../../shared/redis-options.js';
 import type { Message } from '../../shared/types.js';
 import { AppError } from '../../shared/errors.js';
 import { log } from '../../shared/logger.js';
@@ -23,11 +23,14 @@ type QueueMode = 'inline' | 'producer' | 'worker';
 export async function createQueuedOrchestrator(service: OrchestratorService, redisUrl: string, mode: QueueMode, concurrency: number, name = 'support-ai-turns-v1', db?: PostgresJsDatabase, publishDurable = Boolean(db)) {
   const store = db && durableTurns(db, name);
   const connection = redisOptions(redisUrl);
+  const namespacedQueue = bullNamespace();
+  const namespace = redisNamespace();
   const queue = new Queue<JobData, string>(name, {
+    ...namespacedQueue,
     connection: { ...connection, commandTimeout: 5000, maxRetriesPerRequest: 1, enableOfflineQueue: false }, defaultJobOptions: { attempts: 1, removeOnComplete: { age: 3600 }, removeOnFail: true },
   });
-  const events = mode === 'worker' ? undefined : new QueueEvents(name, { connection });
-  const redis = new Redis({ ...connection, commandTimeout: 3000, maxRetriesPerRequest: 1 });
+  const events = mode === 'worker' ? undefined : new QueueEvents(name, { connection, ...namespacedQueue });
+  const redis = new Redis({ ...connection, keyPrefix: namespace ? namespace + ':' : '', commandTimeout: 3000, maxRetriesPerRequest: 1 });
   redis.on('error', () => log.error('Conversation cache unavailable'));
   const worker = mode === 'producer' ? undefined : new Worker<JobData, string>(name, async job => {
     if ('probe' in job.data) return 'ready';
@@ -75,7 +78,7 @@ export async function createQueuedOrchestrator(service: OrchestratorService, red
     await redis.eval("redis.call('SET',KEYS[1],ARGV[1],'EX',ARGV[2]); return redis.call('DEL',KEYS[2])",
       2, resultRef, job.data.inputRef, encoded, payloadTTL);
     return resultRef;
-  }, { connection, concurrency, maxStalledCount: 1 });
+  }, { connection, ...namespacedQueue, concurrency, maxStalledCount: 1 });
   // BullMQ attaches a closing listener for each pending wait and removes it when that job settles.
   queue.setMaxListeners(0);
   const connectionFailed = () => log.error('Conversation queue connection failed');

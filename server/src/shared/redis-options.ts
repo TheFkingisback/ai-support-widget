@@ -1,5 +1,17 @@
 import type { RedisOptions } from 'ioredis';
 
+export function redisNamespace(): string | undefined {
+  const name = process.env.REDIS_NAMESPACE;
+  if (!name) return undefined;
+  if (!/^[a-z][a-z0-9]{1,23}$/.test(name)) throw new Error('Invalid REDIS_NAMESPACE');
+  return name;
+}
+
+export function bullNamespace() {
+  const name = redisNamespace();
+  return name ? { prefix: name + ':bull' } : {};
+}
+
 // Sentinel addresses and the advertised Redis addresses must be reachable on the same private mesh.
 export function redisOptions(redisUrl: string): RedisOptions {
   const url = new URL(redisUrl);
@@ -18,5 +30,6 @@ export function redisOptions(redisUrl: string): RedisOptions {
     return {host: peer.hostname.replace(/^\[|\]$/g, ''), port: Number(peer.port)};
   });
   return { ...options, sentinels, name: process.env.REDIS_SENTINEL_MASTER,
+    sentinelUsername: process.env.REDIS_SENTINEL_USERNAME,
     sentinelPassword: process.env.REDIS_SENTINEL_PASSWORD, enableTLSForSentinelMode: url.protocol === 'rediss:' };
 }

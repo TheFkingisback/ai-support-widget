@@ -41,6 +41,8 @@ if (mode === 'open') {
   const {jwt,caseId} = JSON.parse(await readFile('/tmp/drill-session.json','utf8'));
   const client = createApiClient({apiUrl:domain,getJwt:()=>jwt});
   const text = 'Mensagem do ensaio ' + turn;
+  const before = await client.getCase(caseId);
+  const priorIds = new Set(before.messages.map(message => message.id));
   // Exercise both first-message recovery and an existing conversation under concurrent traffic.
   const snapshot = await context();
   async function additionalCase() {
@@ -49,10 +51,12 @@ if (mode === 'open') {
     const history = await client.getCase(created.case.id);
     assert.ok(created.aiMessage?.id);
     assert.equal(history.messages.filter(m => m.id === created.aiMessage.id).length,1);
+    assert.equal(history.messages.filter(m => m.role === 'assistant').length,1);
     assert.equal(history.messages.filter(m => m.role==='user' && m.content===body).length,1);
   }
   const [reply] = await Promise.all([client.sendMessage(caseId,text,undefined,turn),additionalCase(),additionalCase()]);
   const history = await client.getCase(caseId);
   assert.equal(history.messages.filter(m => m.id === reply.id).length,1);
+  assert.equal(history.messages.filter(m => m.role === 'assistant' && !priorIds.has(m.id)).length,1);
   assert.equal(history.messages.filter(m => m.role==='user' && m.content === text).length,1);
 }

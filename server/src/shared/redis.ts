@@ -1,7 +1,7 @@
 import Redis from 'ioredis';
 import { Queue, type ConnectionOptions, type QueueOptions } from 'bullmq';
 import { errorCode, log } from './logger.js';
-import { redisOptions } from './redis-options.js';
+import { bullNamespace, redisNamespace, redisOptions } from './redis-options.js';
 
 let redisClient: Redis | null = null;
 let redisConfig: ConnectionOptions | null = null;
@@ -16,8 +16,10 @@ export function getRedis(redisUrl?: string): Redis {
 
   redisConfig = { ...redisOptions(url), maxRetriesPerRequest: null };
 
+  const namespace = redisNamespace();
   redisClient = new Redis({
     ...redisConfig,
+    keyPrefix: namespace ? namespace + ':' : '',
     enableReadyCheck: false,
     commandTimeout: 3000,
   });
@@ -52,5 +54,6 @@ export function createQueue(name: string, opts?: Partial<QueueOptions>): Queue {
   return new Queue(name, {
     connection: getBullMQConnection(),
     ...opts,
+    ...bullNamespace(),
   });
 }
