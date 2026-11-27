@@ -216,8 +216,8 @@
   "28d7194d695f": "provajder autentifikuje kratkotrajni pristupni token za ovaj resurs i subjekat",
   "874153339dd5": "Montirajte na vašem aplikacionom serveru. Dva povratna poziva moraju koristiti autentifikovane podatke vaše aplikacije.",
   "508a3ec6261e": "Ovaj uzorak se pokreće u sopstvenom prozoru. Samo njegovi sintetički zahtevi se presreću.",
-  "bd1c6d76a684": "**SDK 0.3.1 · Priručnik za pozadinu, prednji kraj i rad**",
-  "ee51183e7f59": "Frontend i SDK 0.3.1",
-  "4eca6ae23945": "Ugovor v4 i SDK 0.3.1",
-  "f9e99e6ba002": "`server.mjs` služi uzorak na vašem računaru. `starter/sample.js` se pokreće u pregledaču i odgovara lokalnim podacima. `widget.v0.3.1.js` je zakačena verzija vidžeta. Uporedite njen SHA-256 sa `widget.manifest.json`."
+  "9148654ce9c4": "**SDK 0.3.2 · Priručnik za pozadinu, prednji kraj i rad**",
+  "2fea29eac7ca": "Frontend i SDK 0.3.2",
+  "41e75c3a945f": "Ugovor v4 i SDK 0.3.2",
+  "12bf690ab20a": "`server.mjs` služi uzorak na vašem računaru. `starter/sample.js` se pokreće u pregledaču i odgovara lokalnim podacima. `widget.v0.3.2.js` je zakačena verzija vidžeta. Uporedite njen SHA-256 sa `widget.manifest.json`."
 }

@@ -2,7 +2,7 @@
 
 Extraia o ZIP e execute `node server.mjs` com o Node.js 22 ou superior. Abra no navegador o endereço local exibido no terminal. Abra o chat de suporte e pergunte por que a importação falhou. A resposta identifica a linha 42 e mostra as referências fictícias da importação e do erro. Reinicie a demonstração para começar outra conversa.
 
-O arquivo `server.mjs` serve a demonstração no seu computador. O script `starter/sample.js` roda no navegador e responde com dados de exemplo locais. O arquivo `widget.v0.3.1.js` contém a versão do widget incluída no pacote. Confira o SHA-256 em `widget.manifest.json`.
+O arquivo `server.mjs` serve a demonstração no seu computador. O script `starter/sample.js` roda no navegador e responde com dados de exemplo locais. O arquivo `widget.v0.3.2.js` contém a versão do widget incluída no pacote. Confira o SHA-256 em `widget.manifest.json`.
 
 A demonstração abre no idioma deste kit. Acrescente `?lang=sr-Latn`, `?lang=sr-Cyrl` ou `?lang=ar` ao endereço para experimentar outro idioma. Ao montar o SDK no seu aplicativo, informe o idioma escolhido pela pessoa.
 

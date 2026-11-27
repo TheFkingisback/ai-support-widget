@@ -45,7 +45,7 @@ button { font: inherit; cursor: pointer }
 <li><a href="#section-6">6. Contexto obligatorio e identidad correcta</a></li>
 <li><a href="#section-7">7. Campos, límites y normalización</a></li>
 <li><a href="#section-8">8. Privacidad y persistencia</a></li>
-<li><a href="#section-9">9. Frontend y SDK 0.3.1</a></li>
+<li><a href="#section-9">9. Frontend y SDK 0.3.2</a></li>
 <li><a href="#section-10">10. Cierre de sesión, permisos e historial</a></li>
 <li><a href="#section-11">11. CORS, CSP, PWA y acceso</a></li>
 <li><a href="#section-12">12. Servidores MCP en la sesión</a></li>
@@ -57,7 +57,7 @@ button { font: inherit; cursor: pointer }
 </ul>
 </div>
 </nav></aside><main><h1 id="section-0">Integración del soporte · contrato v4</h1>
-<p><strong>SDK 0.3.1 · Manual de backend, frontend y operación</strong></p>
+<p><strong>SDK 0.3.2 · Manual de backend, frontend y operación</strong></p>
 <h2 id="section-1">1. Cómo funciona</h2>
 <p>Su backend autentica al usuario, proyecta el contexto autorizado y emite una sesión de 15 minutos. En la llamada de emisión, puede incluir los servidores MCP disponibles para esa persona. El navegador recibe el JWT del widget y el contexto.</p>
 <h2 id="section-2">2. Entornos y responsables</h2>
@@ -229,7 +229,7 @@ Content-Type: application/json
 <p>Diseñe los datos antes de enviarlos: nunca reenvíe encabezados, cookies, JWTs, credenciales, cadenas de conexión, URL firmadas, contenido binario, datos de otros usuarios o exportaciones brutas. Reemplace los secretos con referencias de soporte. No envíe el PRD completo o registros completos como base de conocimiento.</p>
 <p>Las nuevas instantáneas pasan por validación, redacción, reducción y presupuesto antes de la grabación. Los mensajes y resultados de las herramientas tienen un tratamiento de patrones conocidos de secretos. Esta protección es complementaria: no es un clasificador infalible de datos personales, no corrige retroactivamente registros históricos ni reemplaza la proyección del cliente.</p>
 <p>El contexto es una instantánea del inicio de la conversación, no una consulta en tiempo real. Informe marcas de tiempo y fuentes. <code>updateContext()</code> es válido para el siguiente caso; para datos actuales durante una conversación, use una herramienta de lectura homologada.</p>
-<h2 id="section-9">9. Frontend y SDK 0.3.1</h2>
+<h2 id="section-9">9. Frontend y SDK 0.3.2</h2>
 <p>Sirva el SDK fijado del paquete o de la URL pública. Verifique SHA-256 con <code>widget.manifest.json</code>. Evite scripts duplicados, versiones flotantes y caché de JWT. El controlador de referencia en <code>widget-controller.mjs</code> se monta después del arranque, espera onOpen, se renueva e impide el montaje tardío después del cierre de sesión.</p>
 <pre><code class="language-js">const controller = mountSupport({
   apiUrl: 'https://support-ai.pontes.uk',

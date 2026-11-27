@@ -216,8 +216,8 @@
   "28d7194d695f": "o provedor autentica um token de acesso de curta duração para este recurso e assunto",
   "874153339dd5": "Monte em seu servidor de aplicativos. Os dois retornos de chamada devem usar os dados autenticados do seu aplicativo.",
   "508a3ec6261e": "Esta amostra é executada em sua própria janela. Apenas suas solicitações sintéticas são interceptadas.",
-  "bd1c6d76a684": "**SDK 0.3.1 · Manual de backend, frontend e operação**",
-  "ee51183e7f59": "Frontend e SDK 0.3.1",
-  "4eca6ae23945": "Contrato v4 e SDK 0.3.1",
-  "f9e99e6ba002": "O arquivo `server.mjs` serve a demonstração no seu computador. O script `starter/sample.js` roda no navegador e responde com dados de exemplo locais. O arquivo `widget.v0.3.1.js` contém a versão do widget incluída no pacote. Confira o SHA-256 em `widget.manifest.json`."
+  "9148654ce9c4": "**SDK 0.3.2 · Manual de backend, frontend e operação**",
+  "2fea29eac7ca": "Frontend e SDK 0.3.2",
+  "41e75c3a945f": "Contrato v4 e SDK 0.3.2",
+  "12bf690ab20a": "O arquivo `server.mjs` serve a demonstração no seu computador. O script `starter/sample.js` roda no navegador e responde com dados de exemplo locais. O arquivo `widget.v0.3.2.js` contém a versão do widget incluída no pacote. Confira o SHA-256 em `widget.manifest.json`."
 }

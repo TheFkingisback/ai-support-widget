@@ -2,7 +2,7 @@
 
 Extrayez le ZIP et exécutez `node server.mjs` avec Node.js 22 ou version ultérieure. Ouvrez l'URL de bouclage affichée dans le terminal. Ouvrez le chat d'assistance et demandez pourquoi l'importation a échoué. La réponse identifie la ligne 42 et affiche les références d'importation synthétique et d'erreur. Réinitialisez l'échantillon pour démarrer une nouvelle conversation.
 
-`server.mjs` sert l'échantillon sur votre ordinateur. `starter/sample.js` s'exécute dans le navigateur et répond avec des "fixtures" locales. `widget.v0.3.1.js` est la version épinglée du widget. Comparez son SHA-256 avec `widget.manifest.json`.
+`server.mjs` sert l'échantillon sur votre ordinateur. `starter/sample.js` s'exécute dans le navigateur et répond avec des "fixtures" locales. `widget.v0.3.2.js` est la version épinglée du widget. Comparez son SHA-256 avec `widget.manifest.json`.
 
 L'échantillon téléchargé s'ouvre dans la langue de ce kit. Ajoutez `?lang=sr-Latn`, `?lang=sr-Cyrl` ou `?lang=ar` pour vérifier un autre "locale" disponible. Transmettez le "locale" sélectionné par l'utilisateur lors du montage du SDK dans votre application.
 

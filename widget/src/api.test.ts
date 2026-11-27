@@ -10,6 +10,36 @@ describe('API Client', () => {
     globalThis.fetch = fetchSpy;
   });
 
+  it('recovers a committed reply after the origin disconnects without another POST', async () => {
+    vi.useFakeTimers();
+    try {
+      const message = mockAssistantMessage();
+      fetchSpy.mockRejectedValueOnce(new TypeError('connection reset'))
+        .mockResolvedValueOnce({ok:true, json:async () => ({state:'pending'})})
+        .mockResolvedValueOnce({ok:true, json:async () => ({state:'complete',value:{message}})});
+      const client = createApiClient({apiUrl:'https://example.test',getJwt:() => 'fixture'});
+      const result = client.sendMessage('case','hello',undefined,'same-id');
+      await vi.runAllTimersAsync();
+      expect(await result).toEqual(message);
+      expect(fetchSpy.mock.calls.map(([,opts]) => opts.method)).toEqual(['POST','GET','GET']);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('resubmits the exact original turn when the first origin never accepted it', async () => {
+    vi.useFakeTimers();
+    try {
+      const message = mockAssistantMessage();
+      fetchSpy.mockRejectedValueOnce(new TypeError('connection reset'))
+        .mockResolvedValueOnce({ok:true, json:async () => ({state:'retry'})})
+        .mockResolvedValueOnce({ok:true, json:async () => ({message})});
+      const client = createApiClient({apiUrl:'https://example.test',getJwt:() => 'fixture'});
+      const result = client.sendMessage('case','hello','reply','same-id');
+      await vi.runAllTimersAsync();
+      expect(await result).toEqual(message);
+      expect(fetchSpy.mock.calls[2]).toEqual(fetchSpy.mock.calls[0]);
+    } finally { vi.useRealTimers(); }
+  });
+
   // Test 5: sendMessage calls correct API endpoint
   it('sendMessage calls correct API endpoint', async () => {
     const aiMsg = mockAssistantMessage();

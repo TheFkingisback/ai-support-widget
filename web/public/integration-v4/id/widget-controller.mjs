@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** Muat SDK lokal yang disematkan sekali. Host tidak boleh memuat versi SDK kedua. */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.2.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("SDK yang tidak terduga sudah dimuat"));
   sdkPromise = new Promise((resolve, reject) => {

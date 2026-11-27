@@ -2,7 +2,7 @@
 
 Fungua ZIP na uendeshe `node server.mjs` ukitumia Node.js 22 au toleo jipya zaidi. Fungua URL ya loopback iliyochapishwa kwenye terminal. Fungua gumzo la usaidizi na uulize kwa nini uingizaji haukufaulu. Jibu linabainisha safu 42 na kuonyesha marejeleo ya uingizaji bandia na makosa. Weka upya sampuli ili kuanza mazungumzo mapya.
 
-`server.mjs` inatoa sampuli kwenye kompyuta yako. `starter/sample.js` inaendeshwa kwenye kivinjari na kujibu kwa vifaa vya ndani. `widget.v0.3.1.js` ni toleo lililobandikwa la wijeti. Linganisha SHA-256 yake na `widget.manifest.json`.
+`server.mjs` inatoa sampuli kwenye kompyuta yako. `starter/sample.js` inaendeshwa kwenye kivinjari na kujibu kwa vifaa vya ndani. `widget.v0.3.2.js` ni toleo lililobandikwa la wijeti. Linganisha SHA-256 yake na `widget.manifest.json`.
 
 Sampuli iliyopakuliwa inafunguka katika lugha ya kifaa hiki. Ongeza `?lang=sr-Latn`, `?lang=sr-Cyrl`, au `?lang=ar` ili kuangalia lugha nyingine inayopatikana. Pitisha lugha iliyochaguliwa na mtumiaji wakati wa kuweka SDK kwenye programu yako.
 

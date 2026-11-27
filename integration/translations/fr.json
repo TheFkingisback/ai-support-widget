@@ -216,8 +216,8 @@
   "28d7194d695f": "le fournisseur authentifie un jeton d'accès de courte durée pour cette ressource et ce sujet",
   "874153339dd5": "Montez sur votre serveur d'application. Les deux rappels doivent utiliser les données authentifiées de votre application.",
   "508a3ec6261e": "Cet échantillon s'exécute dans sa propre fenêtre. Seules ses requêtes synthétiques sont interceptées.",
-  "bd1c6d76a684": "**SDK 0.3.1 · Manuel de backend, frontend et d'opération**",
-  "ee51183e7f59": "Frontend et SDK 0.3.1",
-  "4eca6ae23945": "Contrat v4 et SDK 0.3.1",
-  "f9e99e6ba002": "`server.mjs` sert l'échantillon sur votre ordinateur. `starter/sample.js` s'exécute dans le navigateur et répond avec des \"fixtures\" locales. `widget.v0.3.1.js` est la version épinglée du widget. Comparez son SHA-256 avec `widget.manifest.json`."
+  "9148654ce9c4": "**SDK 0.3.2 · Manuel de backend, frontend et d'opération**",
+  "2fea29eac7ca": "Frontend et SDK 0.3.2",
+  "41e75c3a945f": "Contrat v4 et SDK 0.3.2",
+  "12bf690ab20a": "`server.mjs` sert l'échantillon sur votre ordinateur. `starter/sample.js` s'exécute dans le navigateur et répond avec des \"fixtures\" locales. `widget.v0.3.2.js` est la version épinglée du widget. Comparez son SHA-256 avec `widget.manifest.json`."
 }

@@ -216,8 +216,8 @@
   "28d7194d695f": "nhà cung cấp xác thực mã thông báo truy cập có thời hạn ngắn cho tài nguyên và chủ đề này",
   "874153339dd5": "Gắn trên máy chủ ứng dụng của bạn. Hai lệnh gọi lại phải sử dụng dữ liệu được xác thực của ứng dụng của bạn.",
   "508a3ec6261e": "Mẫu này chạy trong cửa sổ riêng của nó. Chỉ các yêu cầu tổng hợp của nó mới bị chặn.",
-  "bd1c6d76a684": "**SDK 0.3.1 · Hướng dẫn backend, frontend và vận hành**",
-  "ee51183e7f59": "Frontend e SDK 0.3.1",
-  "4eca6ae23945": "Hợp đồng v4 và SDK 0.3.1",
-  "f9e99e6ba002": "`server.mjs` phục vụ mẫu trên máy tính của bạn. `starter/sample.js` chạy trong trình duyệt và trả lời bằng các thiết bị cục bộ. `widget.v0.3.1.js` là bản phát hành tiện ích được ghim. So sánh SHA-256 của nó với `widget.manifest.json`."
+  "9148654ce9c4": "**SDK 0.3.2 · Hướng dẫn backend, frontend và vận hành**",
+  "2fea29eac7ca": "Frontend e SDK 0.3.2",
+  "41e75c3a945f": "Hợp đồng v4 và SDK 0.3.2",
+  "12bf690ab20a": "`server.mjs` phục vụ mẫu trên máy tính của bạn. `starter/sample.js` chạy trong trình duyệt và trả lời bằng các thiết bị cục bộ. `widget.v0.3.2.js` là bản phát hành tiện ích được ghim. So sánh SHA-256 của nó với `widget.manifest.json`."
 }

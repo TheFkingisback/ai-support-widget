@@ -2,7 +2,7 @@
 
 Extract the ZIP file, then run `node server.mjs` using Node.js 22 or later. Open the loopback URL wey dey for inside terminal. Open the support chat and ask why the import no gree work. The reply go show row 42 and display the synthetic import and error references. Reset the sample to start a fresh conversation.
 
-`server.mjs` go serve the sample for your computer. `starter/sample.js` go run for inside browser and answer with local fixtures. `widget.v0.3.1.js` na the pinned widget release. Compare its SHA-256 with `widget.manifest.json`.
+`server.mjs` go serve the sample for your computer. `starter/sample.js` go run for inside browser and answer with local fixtures. `widget.v0.3.2.js` na the pinned widget release. Compare its SHA-256 with `widget.manifest.json`.
 
 The sample wey you download go open for the language of this kit. Add `?lang=sr-Latn`, `?lang=sr-Cyrl`, or `?lang=ar` to check another available locale. Pass the user selected locale when you dey mount the SDK for your application.
 

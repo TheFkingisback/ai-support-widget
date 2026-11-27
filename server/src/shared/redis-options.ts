@@ -1,0 +1,22 @@
+import type { RedisOptions } from 'ioredis';
+
+// Sentinel addresses and the advertised Redis addresses must be reachable on the same private mesh.
+export function redisOptions(redisUrl: string): RedisOptions {
+  const url = new URL(redisUrl);
+  const options: RedisOptions = {
+    host: url.hostname, port: Number(url.port) || 6379, db: Number(url.pathname.slice(1)) || 0,
+    ...(url.username && {username: decodeURIComponent(url.username)}),
+    ...(url.password && {password: decodeURIComponent(url.password)}),
+    ...(url.protocol === 'rediss:' && {tls: {}}),
+  };
+  if (!process.env.REDIS_SENTINELS) return options;
+  if (!process.env.REDIS_SENTINEL_MASTER) throw new Error('REDIS_SENTINEL_MASTER is required');
+  const sentinels = process.env.REDIS_SENTINELS.split(',').map(address => {
+    const peer = new URL('tcp://' + address.trim());
+    if (!peer.hostname || !peer.port || peer.pathname || peer.username || peer.password || peer.search || peer.hash)
+      throw new Error('Invalid Redis Sentinel address');
+    return {host: peer.hostname.replace(/^\[|\]$/g, ''), port: Number(peer.port)};
+  });
+  return { ...options, sentinels, name: process.env.REDIS_SENTINEL_MASTER,
+    sentinelPassword: process.env.REDIS_SENTINEL_PASSWORD, enableTLSForSentinelMode: url.protocol === 'rediss:' };
+}

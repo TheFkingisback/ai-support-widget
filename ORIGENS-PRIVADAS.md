@@ -1,5 +1,23 @@
 # Operação do Support-AI na FKB1 e na FKB2
 
+## Recuperação do chat em 27/11/2026
+
+As duas APIs passaram a gravar no PostgreSQL o trabalho aceito e o resultado cifrado dos novos turnos identificados. A migração `012-durable-turns.sql` chegou à réplica síncrona. Os workers recuperam do banco as entradas desaparecidas da fila Redis. As sessões novas também têm uma cópia cifrada no banco com a mesma expiração. O SDK 0.3.2 consulta o resultado de um envio interrompido com o mesmo identificador. Os integradores que hospedam uma cópia do SDK podem atualizar o arquivo pelos downloads versionados.
+
+O domínio público respondeu a uma conversa de verificação após a atualização. A consulta pelas duas origens encontrou a mesma mensagem uma vez. O reenvio devolveu a resposta original e outra identidade recebeu 404 ao consultar a conversa.
+
+As duas FKBs produziram cópias cifradas em `20261127T162659Z`. A restauração isolada de cada cópia verificou o PostgreSQL, o Redis, as chaves da aplicação, a migração 012 e as duas tabelas novas.
+
+No ensaio isolado com três membros, a API real, o SDK 0.3.2 e um modelo sintético, cada rodada enviou uma mensagem em uma conversa aberta e abriu duas conversas simultâneas. Após interromper os serviços de cada membro, os três envios terminaram pelo SDK. Cada histórico continha uma única mensagem de cada lado. As APIs sobreviventes registraram zero reinicializações automáticas. O roteamento do domínio foi simulado. Os tempos incluem a detecção, a retomada e o processamento do modelo de teste.
+
+| Membro interrompido | Dados disponíveis para nova escrita | Três respostas entregues ao SDK |
+| --- | ---: | ---: |
+| Primeiro membro com API | 8,0 s | 85,6 s |
+| Segundo membro com API | 7,2 s | 88,5 s |
+| Terceiro membro, dedicado aos dados | 25,3 s | 26,5 s |
+
+O PostgreSQL comercial e o Redis comercial continuam com o primário na FKB1 e a réplica na FKB2. O cluster com eleição automática precisa de um terceiro host permanente fora da Edu. O material para o cluster e o ensaio de perda de membro estão em [scripts/ha/cluster](scripts/ha/cluster/README.md).
+
 ## Produção em 27/11/2026 após a retirada da Edu
 
 O PostgreSQL gravável e o Redis primário estão na FKB1. A FKB2 recebe WAL por replicação síncrona e mantém uma réplica Redis. As APIs comerciais da FKB1 e da FKB2 rodam as mesmas imagens e compartilham esse estado. Os antigos escritores da Edu estão parados com reinicialização automática desabilitada. As duas FKBs continuam operando com seus enlaces à antiga fonte desligados.
@@ -10,7 +28,7 @@ O registro DNS subjacente é um CNAME com proxy apontando para o túnel da FKB1.
 
 Após a retirada do pool, 54 requisições públicas retornaram 200. Os registros mostraram 24 na FKB1, 30 na FKB2 e zero na Edu. Com o worker da Edu parado, uma conversa pelo domínio recebeu resposta do modelo, apresentou o mesmo histórico nas duas FKBs e devolveu a mesma mensagem ao repetir o envio.
 
-Para conferir cada origem ativa, execute `bash /opt/support-ai-live/verify-host.sh after` na FKB1 e na FKB2. Os serviços comerciais usam o projeto Compose `support-live-app` em `/opt/support-ai-live/app`. O SDK publicado é o 0.3.1. A retirada se aplica ao Support-AI. Nesta conferência, `chronosfy.com` e `pixlojista.com.br` ainda tinham registros A de origem apontando para a Edu.
+Para conferir cada origem ativa, execute `bash /opt/support-ai-live/verify-host.sh after` na FKB1 e na FKB2. Os serviços comerciais usam o projeto Compose `support-live-app` em `/opt/support-ai-live/app`. O SDK na retirada da Edu era o 0.3.1. A retirada se aplica ao Support-AI. Nesta conferência, `chronosfy.com` e `pixlojista.com.br` ainda tinham registros A de origem apontando para a Edu.
 
 ### Verificações durante a transição
 

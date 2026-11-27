@@ -1,6 +1,6 @@
 # Integracija podrške · ugovor v4
 
-**SDK 0.3.1 · Priručnik za pozadinu, prednji kraj i rad**
+**SDK 0.3.2 · Priručnik za pozadinu, prednji kraj i rad**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Novi snimci prolaze validaciju, redakciju, smanjenje i budžetiranje pre snimanj
 
 Kontekst je snimak početka razgovora, a ne upit u realnom vremenu. Navedite vremenske oznake i izvore. `updateContext()` važi za sledeći slučaj; za trenutne podatke tokom razgovora, koristite odobreni alat za čitanje.
 
-## 9. Frontend i SDK 0.3.1
+## 9. Frontend i SDK 0.3.2
 
 Poslužite fiksni SDK iz paketa ili sa javnog URL-a. Proverite SHA-256 sa `widget.manifest.json`. Izbegavajte duplirani skript, plutajuću verziju i keširanje JWT. Referentni kontroler u `widget-controller.mjs` se montira nakon bootstrapa, čeka onOpen, obnavlja i sprečava kasno montiranje nakon odjave.
 

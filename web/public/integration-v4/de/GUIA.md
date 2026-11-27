@@ -1,6 +1,6 @@
 # Integration des Supports · Vertrag v4
 
-**SDK 0.3.1 · Backend-, Frontend- und Bedienungshandbuch**
+**SDK 0.3.2 · Backend-, Frontend- und Bedienungshandbuch**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Neue Snapshots durchlaufen vor der Speicherung Validierung, Redaktion, Reduzieru
 
 Der Kontext ist ein Snapshot vom Beginn des Gesprächs, keine Echtzeitabfrage. Geben Sie Zeitstempel und Quellen an. `updateContext()` gilt für den nächsten Fall; für aktuelle Daten während eines Gesprächs verwenden Sie ein zugelassenes Lesetool.
 
-## 9. Frontend und SDK 0.3.1
+## 9. Frontend und SDK 0.3.2
 
 Stellen Sie das fixierte SDK aus dem Paket oder der öffentlichen URL bereit. Überprüfen Sie SHA-256 mit `widget.manifest.json`. Vermeiden Sie doppelte Skripte, schwebende Versionen und JWT-Caching. Der Referenz-Controller in `widget-controller.mjs` wird nach dem Bootstrap montiert, wartet auf onOpen, erneuert und verhindert eine späte Montage nach dem Logout.
 

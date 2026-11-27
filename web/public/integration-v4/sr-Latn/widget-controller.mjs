@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** Učitajte zakačeni lokalni SDK jednom. Host nikada ne sme da učita drugu SDK verziju. */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.2.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("Neočekivani SDK je već učitan"));
   sdkPromise = new Promise((resolve, reject) => {

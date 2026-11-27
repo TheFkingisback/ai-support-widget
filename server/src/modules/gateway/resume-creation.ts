@@ -11,6 +11,16 @@ import { matchLocale } from '@ai-support/shared/locales';
 
 export function registerCreationRecovery(app: FastifyInstance, turns: TurnIdempotency, gateway: GatewayService,
   snapshots: SnapshotService, orchestrator: OrchestratorService, limiter?: RateLimiter) {
+  app.get('/api/turns/:id/status', { preHandler: [app.authenticate] }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const { id } = validateBody(z.object({ id: z.string().uuid() }), request.params);
+    const { tenantId, userId } = request.authPayload;
+    await limiter?.check(`turn-status:${tenantId}:${userId}`, 120, 60000, request.id);
+    const status = await turns.status(tenantId, userId, id);
+    if (status.state !== 'created') return status;
+    const { case: conversation } = await gateway.getCase(status.caseId, tenantId, userId, request.id);
+    return { state:'complete', value:{ case:conversation, snapshot:{id:conversation.snapshotId}, aiMessage:status.message } };
+  });
   app.post('/api/turns/:id/resume-creation', { preHandler: [app.authenticate] }, async (request, reply) => {
     const { id } = validateBody(z.object({ id: z.string().uuid() }), request.params);
     const { locale } = validateBody(z.object({ locale: z.string().max(100).optional() }).strict(), request.body ?? {});

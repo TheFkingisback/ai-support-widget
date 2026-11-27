@@ -3,10 +3,14 @@ import { sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { AppError, ConflictError } from '../../shared/errors.js';
 import { inTurn, turnId, turnKey } from './turn-identity.js';
+import { decryptToken } from '../admin/encryption.js';
+import type { Message } from '../../shared/types.js';
 
 type Scope = { tenantId: string; userId: string; clientId: string; operation: string; input: unknown };
 type Stored = { value: unknown } | { error: { status: number; code: string; message: string } };
 export interface TurnIdempotency {
+  status(tenantId: string, userId: string, clientId: string): Promise<{ state: 'pending' | 'retry' }
+    | { state: 'complete'; value: unknown } | { state: 'created'; caseId: string; message: Message }>;
   run<T>(scope: Scope, execute: () => Promise<T>): Promise<T>;
   resumeCreation<T>(tenantId: string, userId: string, clientId: string, execute: (caseId: string) => Promise<T>): Promise<T>;
 }
@@ -59,6 +63,29 @@ export function createTurnIdempotency(db: PostgresJsDatabase): TurnIdempotency {
     return value;
   }
   return {
+    async status(tenantId, userId, clientId) {
+      const [row] = await db.execute<{ case_id: string; result: Stored | null; active: boolean | null }>(sql`select result,case_id,
+        lease_until > now() as active from widget_turn_requests
+        where tenant_id=${tenantId} and user_id=${userId} and client_id=${clientId}`);
+      if (!row) return { state: 'retry' };
+      if (row.result && 'value' in row.result) return { state: 'complete', value: row.result.value };
+      if (row.active === null && (!row.result || retryable(row.result.error.status, row.result.error.code)))
+        throw new ConflictError('Check the conversation before retrying', 'TURN_OUTCOME_UNKNOWN');
+      if (row.result) throw new AppError(row.result.error.status, row.result.error.code, row.result.error.message);
+      // A worker may have committed the reply after the originating HTTP process died.
+      // Read its receipt without waiting for the request lease or running the work again.
+      const key = turnKey(tenantId,userId,clientId);
+      const [receipt] = await db.execute<{ outcome: string }>(sql`select outcome from support_queue_turns
+        where queue='support-ai-turns-v1' and turn_id=${key} and outcome is not null and not retryable`);
+      if (receipt) {
+        const { message } = JSON.parse(decryptToken(receipt.outcome)) as { message?: Message };
+        if (message && message.caseId === row.case_id) {
+          if (row.case_id === turnId('cas',key)) return { state: 'created', caseId: row.case_id, message };
+          return { state: 'complete', value: { message } };
+        }
+      }
+      return { state: row.active ? 'pending' : 'retry' };
+    },
     run(scope, execute) {
       const fingerprint = createHash('sha256').update(JSON.stringify([scope.operation, scope.input])).digest('hex');
       return run(scope, fingerprint, execute);

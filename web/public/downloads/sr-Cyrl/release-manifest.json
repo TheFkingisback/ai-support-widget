@@ -1,16 +1,16 @@
 {
-  "sdkVersion": "0.3.1",
+  "sdkVersion": "0.3.2",
   "locale": "sr-Cyrl",
   "archives": {
     "kit": {
-      "file": "ai-support-integration-v4-sdk-0.3.1.zip",
-      "bytes": 75700,
-      "sha256": "1c19c8cae9df3434fde3b51cd6decdf0ba7f4100cba27b9d5f4b47d50f5e90e3"
+      "file": "ai-support-integration-v4-sdk-0.3.2.zip",
+      "bytes": 76050,
+      "sha256": "fa2017647f8247681f10865c747072db723beeb37cdc34d60a1fcce738ffa885"
     },
     "starter": {
       "file": "ai-support-starter.zip",
-      "bytes": 48248,
-      "sha256": "17802ba6dacde1dd6c020f33ec3e281487ae2962f55e38d31df3165e90debce8"
+      "bytes": 48600,
+      "sha256": "94c6dd67a0dd8d201a3031d145abbe812b18dbc9d4b62a7ff43cf59e9cfed6fb"
     }
   }
 }

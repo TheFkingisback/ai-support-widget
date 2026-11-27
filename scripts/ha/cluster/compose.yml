@@ -1,0 +1,55 @@
+name: support-data-ha
+services:
+  etcd:
+    image: ${HA_IMAGE:?Use the tested image digest}
+    entrypoint: [etcd, --config-file, /etc/support/etcd.yml]
+    network_mode: container:${MESH_CONTAINER:?Set the Support-AI private mesh namespace}
+    restart: unless-stopped
+    volumes:
+      - ./etcd.yml:/etc/support/etcd.yml:ro
+      - consensus:/var/lib/etcd
+  postgres:
+    image: ${HA_IMAGE:?}
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        install -o postgres -g postgres -m 600 /etc/support/patroni.yml /run/patroni.yml
+        chown postgres:postgres /var/lib/postgresql/data
+        exec setpriv --reuid=postgres --regid=postgres --groups="$$(stat -c %g /dev/watchdog)" patroni /run/patroni.yml
+    network_mode: container:${MESH_CONTAINER:?}
+    restart: unless-stopped
+    stop_grace_period: 90s
+    devices:
+      - ${WATCHDOG_DEVICE:?Use an isolated and tested fencing device}:/dev/watchdog
+    volumes:
+      - ./patroni.yml:/etc/support/patroni.yml:ro
+      - postgres:/var/lib/postgresql/data
+  redis:
+    image: ${REDIS_IMAGE:?Use the tested Redis 7 image digest}
+    entrypoint: [sh, -ec, "{ test -e /data/redis.conf || cp /etc/support/redis.conf /data/redis.conf; } && chown redis:redis /data/redis.conf && exec docker-entrypoint.sh redis-server /data/redis.conf"]
+    network_mode: container:${MESH_CONTAINER:?}
+    restart: unless-stopped
+    volumes:
+      - ./redis.conf:/etc/support/redis.conf:ro
+      - redis:/data
+  sentinel:
+    image: ${REDIS_IMAGE:?}
+    entrypoint: [sh, -ec, "{ test -e /data/sentinel.conf || cp /etc/support/sentinel.conf /data/sentinel.conf; } && chown redis:redis /data/sentinel.conf && exec docker-entrypoint.sh redis-server /data/sentinel.conf --sentinel"]
+    network_mode: container:${MESH_CONTAINER:?}
+    restart: unless-stopped
+    volumes:
+      - ./sentinel.conf:/etc/support/sentinel.conf:ro
+      - sentinel:/data
+  writer:
+    image: ${HA_IMAGE:?}
+    entrypoint: [haproxy, -W, -db, -f, /etc/support/haproxy.cfg]
+    network_mode: container:${MESH_CONTAINER:?}
+    restart: unless-stopped
+    volumes:
+      - ./haproxy.cfg:/etc/support/haproxy.cfg:ro
+volumes:
+  consensus:
+  postgres:
+  redis:
+  sentinel:

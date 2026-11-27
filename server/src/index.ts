@@ -11,7 +11,7 @@ import { createGatewayService } from './modules/gateway/gateway.service.js';
 import { createSnapshotService } from './modules/snapshot/snapshot.service.js';
 import { createContextService } from './modules/context/context.service.js';
 import { createOrchestratorService } from './modules/orchestrator/orchestrator.service.js';
-import { withConversation } from './modules/orchestrator/tenant-capacity.js';
+import { withConversation, withDurableConversation } from './modules/orchestrator/tenant-capacity.js';
 import { createQueuedOrchestrator } from './modules/orchestrator/queued-orchestrator.js';
 import { createTenantService } from './modules/admin/tenant.service.js';
 import { createAnalyticsService } from './modules/admin/analytics.service.js';
@@ -38,7 +38,7 @@ async function main() {
   const limiter = createRedisRateLimiter(getRedis(env.REDIS_URL));
   const gateway = createGatewayService(db);
   const snapshotSvc = createSnapshotService(db, tenantService);
-  const sessionMcp = sessionMcpStore(getRedis(env.REDIS_URL));
+  const sessionMcp = sessionMcpStore(getRedis(env.REDIS_URL), db);
   const costStore = createDbCostStore(db);
   const costSvc = createCostService(costStore, async (entry) => {
     const redis = getRedis(env.REDIS_URL);
@@ -53,8 +53,11 @@ async function main() {
     if (crossed) log.warn('Workspace daily model spend threshold reached', undefined, { tenantId: entry.tenantId, threshold, date });
   });
 
+  const queueMode = env.TURN_QUEUE_MODE ?? 'off';
   const orchestrator = createOrchestratorService({
-    withConversation: (scope, work) => withConversation(getRedis(env.REDIS_URL), scope, work),
+    withConversation: (scope, work) => queueMode !== 'off' && env.DURABLE_TURN_QUEUE === '1'
+      ? withDurableConversation(env.DATABASE_URL, getRedis(env.REDIS_URL), scope, work)
+      : withConversation(getRedis(env.REDIS_URL), scope, work),
     gatewayService: gateway,
     snapshotService: snapshotSvc,
     contextService: createContextService(),
@@ -65,8 +68,8 @@ async function main() {
     apiKey: env.OPENROUTER_API_KEY,
     modelPolicy: 'fast',
   });
-  const queueMode = env.TURN_QUEUE_MODE ?? 'off';
-  const queue = queueMode === 'off' ? undefined : await createQueuedOrchestrator(orchestrator, env.REDIS_URL, queueMode, env.TURN_WORKER_CONCURRENCY ?? 8);
+  const queue = queueMode === 'off' ? undefined : await createQueuedOrchestrator(orchestrator, env.REDIS_URL,
+    queueMode, env.TURN_WORKER_CONCURRENCY ?? 8, undefined, db, env.DURABLE_TURN_QUEUE === '1');
   if (queueMode === 'worker' && queue) {
     log.info('Support turn worker is ready');
     const shutdown = () => { void queue.close().finally(() => process.exit(0)); };

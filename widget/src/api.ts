@@ -60,19 +60,52 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         error: 'UNKNOWN',
         message: res.statusText,
       }));
-      throw err;
+      throw { ...err, statusCode: res.status };
     }
 
     return res.json() as Promise<T>;
   }
 
+  // Only identified conversation turns can be recovered after an ambiguous response.
+  async function turnRequest<T>(id: string | undefined, path: string, body: unknown): Promise<T> {
+    const submit = () => request<T>('POST', path, body);
+    if (!id) return submit();
+    const deadline = Date.now() + 5 * 60_000;
+    let delay = 1000;
+    let checkStatus = false;
+    while (true) {
+      try {
+        if (!checkStatus) return await submit();
+        const status = await request<{state: 'retry' | 'pending'} | {state: 'complete'; value: T}>(
+          'GET', '/api/turns/' + encodeURIComponent(id) + '/status');
+        if (status.state === 'complete') return status.value;
+        if (status.state === 'retry') return await submit();
+      } catch (error) {
+        const e = error as Partial<ApiError>;
+        const transient = error instanceof TypeError || error instanceof SyntaxError || e.error === 'TURN_IN_PROGRESS'
+          || e.error === 'ACTION_CONVERSATION_BUSY' || e.statusCode === 429
+          || (e.statusCode !== undefined && e.statusCode >= 500 && e.statusCode <= 599);
+        if (!transient || e.error === 'TURN_CONTEXT_PENDING' || config.signal?.aborted || Date.now() >= deadline) throw error;
+      }
+      if (Date.now() >= deadline) throw new Error('Timed out waiting for the conversation');
+      await new Promise<void>((resolve, reject) => {
+        const abort = () => { clearTimeout(timer); reject(new Error('Support session closed')); };
+        const timer = setTimeout(() => { config.signal?.removeEventListener('abort', abort); resolve(); }, delay);
+        if (config.signal?.aborted) abort();
+        else config.signal?.addEventListener('abort', abort, { once: true });
+      });
+      delay = Math.min(10_000, delay * 2);
+      checkStatus = true;
+    }
+  }
+
   return {
     resumeCreation(clientTurnId) {
-      return request('POST', '/api/turns/' + encodeURIComponent(clientTurnId) + '/resume-creation',
+      return turnRequest(clientTurnId, '/api/turns/' + encodeURIComponent(clientTurnId) + '/resume-creation',
         config.locale ? { locale: config.locale } : {});
     },
     async createCase(message: string, context?: Record<string, unknown>, clientTurnId?: string) {
-      return request<{ case: Case; snapshot: { id: string }; aiMessage?: Message }>('POST', '/api/cases', {
+      return turnRequest<{ case: Case; snapshot: { id: string }; aiMessage?: Message }>(clientTurnId, '/api/cases', {
         message, ...(context ? { context } : {}), ...(clientTurnId ? { clientTurnId } : {}),
         ...(config.locale ? { locale: config.locale } : {}),
       });
@@ -83,7 +116,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     },
 
     async sendMessage(caseId: string, content: string, replyToMessageId?: string, clientTurnId?: string) {
-      const data = await request<{ message: Message }>('POST', `/api/cases/${caseId}/messages`, {
+      const data = await turnRequest<{ message: Message }>(clientTurnId, `/api/cases/${caseId}/messages`, {
         content, ...(replyToMessageId ? { replyToMessageId } : {}), ...(clientTurnId ? { clientTurnId } : {}),
         ...(config.locale ? { locale: config.locale } : {}),
       });

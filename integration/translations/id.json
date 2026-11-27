@@ -216,8 +216,8 @@
   "28d7194d695f": "penyedia mengautentikasi token akses berumur pendek untuk sumber daya dan subjek ini",
   "874153339dd5": "Pasang di server aplikasi Anda. Dua callback harus menggunakan data terautentikasi aplikasi Anda.",
   "508a3ec6261e": "Sampel ini berjalan di jendelanya sendiri. Hanya permintaan sintetisnya yang dicegat.",
-  "bd1c6d76a684": "**SDK 0.3.1 · Manual de backend, frontend e operação**",
-  "ee51183e7f59": "Frontend e SDK 0.3.1",
-  "4eca6ae23945": "Kontrak v4 dan SDK 0.3.1",
-  "f9e99e6ba002": "`server.mjs` menyajikan sampel di komputer Anda. `starter/sample.js` berjalan di browser dan menjawab dengan fixture lokal. `widget.v0.3.1.js` adalah rilis widget yang disematkan. Bandingkan SHA-256 dengan `widget.manifest.json`."
+  "9148654ce9c4": "**SDK 0.3.2 · Manual de backend, frontend e operação**",
+  "2fea29eac7ca": "Frontend e SDK 0.3.2",
+  "41e75c3a945f": "Kontrak v4 dan SDK 0.3.2",
+  "12bf690ab20a": "`server.mjs` menyajikan sampel di komputer Anda. `starter/sample.js` berjalan di browser dan menjawab dengan fixture lokal. `widget.v0.3.2.js` adalah rilis widget yang disematkan. Bandingkan SHA-256 dengan `widget.manifest.json`."
 }

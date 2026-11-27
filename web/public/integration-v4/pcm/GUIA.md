@@ -1,6 +1,6 @@
 # Integrate support · contract v4
 
-**SDK 0.3.1 · Backend, frontend, and operation manual**
+**SDK 0.3.2 · Backend, frontend, and operation manual**
 
 [TOC]
 
@@ -106,7 +106,7 @@ New snapshots go pass through validation, redaction, reduction and budget before
 
 Context na snapshot of di beginning of di conversation, e no be real-time query. Give timestamps and sources. `updateContext()` go work for di next case; for current data during a conversation, use approved reading tool.
 
-## 9. Frontend and SDK 0.3.1
+## 9. Frontend and SDK 0.3.2
 
 Serve di SDK wey dem fix from di package or di public URL. Check SHA-256 with `widget.manifest.json`. Avoid duplicated script, floating version and JWT cache. Di reference controller for `widget-controller.mjs` go mount after bootstrap, wait for onOpen, renew and prevent late mounting after logout.
 

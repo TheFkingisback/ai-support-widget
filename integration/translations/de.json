@@ -216,8 +216,8 @@
   "28d7194d695f": "Der Anbieter authentifiziert ein kurzlebiges Zugriffstoken für diese Ressource und dieses Subjekt.",
   "874153339dd5": "Auf Ihrem App-Server mounten. Die beiden Callbacks müssen die authentifizierten Daten Ihrer Anwendung verwenden.",
   "508a3ec6261e": "Dieses Beispiel wird in einem eigenen Fenster ausgeführt. Nur seine synthetischen Anfragen werden abgefangen.",
-  "bd1c6d76a684": "**SDK 0.3.1 · Backend-, Frontend- und Bedienungshandbuch**",
-  "ee51183e7f59": "Frontend und SDK 0.3.1",
-  "4eca6ae23945": "Vertrag v4 und SDK 0.3.1",
-  "f9e99e6ba002": "`server.mjs` stellt das Beispiel auf Ihrem Computer bereit. `starter/sample.js` wird im Browser ausgeführt und antwortet mit lokalen Fixtures. `widget.v0.3.1.js` ist die angeheftete Widget-Version. Vergleichen Sie deren SHA-256 mit `widget.manifest.json`."
+  "9148654ce9c4": "**SDK 0.3.2 · Backend-, Frontend- und Bedienungshandbuch**",
+  "2fea29eac7ca": "Frontend und SDK 0.3.2",
+  "41e75c3a945f": "Vertrag v4 und SDK 0.3.2",
+  "12bf690ab20a": "`server.mjs` stellt das Beispiel auf Ihrem Computer bereit. `starter/sample.js` wird im Browser ausgeführt und antwortet mit lokalen Fixtures. `widget.v0.3.2.js` ist die angeheftete Widget-Version. Vergleichen Sie deren SHA-256 mit `widget.manifest.json`."
 }

@@ -1,9 +1,10 @@
 import Redis from 'ioredis';
 import { Queue, type ConnectionOptions, type QueueOptions } from 'bullmq';
 import { errorCode, log } from './logger.js';
+import { redisOptions } from './redis-options.js';
 
 let redisClient: Redis | null = null;
-let redisConfig: { host: string; port: number; maxRetriesPerRequest: null } | null = null;
+let redisConfig: ConnectionOptions | null = null;
 
 export function getRedis(redisUrl?: string): Redis {
   if (redisClient) return redisClient;
@@ -13,15 +14,10 @@ export function getRedis(redisUrl?: string): Redis {
     throw new Error('REDIS_URL is not set');
   }
 
-  const parsed = new URL(url);
-  redisConfig = {
-    host: parsed.hostname,
-    port: Number(parsed.port) || 6379,
-    maxRetriesPerRequest: null,
-  };
+  redisConfig = { ...redisOptions(url), maxRetriesPerRequest: null };
 
-  redisClient = new Redis(url, {
-    maxRetriesPerRequest: null,
+  redisClient = new Redis({
+    ...redisConfig,
     enableReadyCheck: false,
     commandTimeout: 3000,
   });

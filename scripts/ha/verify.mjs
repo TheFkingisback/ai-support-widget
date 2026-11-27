@@ -17,7 +17,7 @@ const secret = () => randomBytes(32).toString('hex');
 const env = { ...process.env, NODE_ENV:'test', JWT_SECRET:secret(), WIDGET_JWT_SECRET:secret(),
   ADMIN_JWT_SECRET:secret(), ADMIN_API_KEY:secret(), TOKEN_ENCRYPTION_KEY:secret(),
   ADMIN_EMAIL:'test@example.invalid', ADMIN_PASSWORD_HASH:'scrypt-v1:'+secret().slice(0,32)+':'+secret()+secret(),
-  LOG_LEVEL:'low', OPENROUTER_API_KEY:'fixture', TURN_QUEUE_MODE:'inline', REQUIRE_SYNC_STANDBY:'1', REQUIRE_TURN_ID:'1', PIX_SUPPORT_TENANT:'synthetic',
+  LOG_LEVEL:'low', OPENROUTER_API_KEY:'fixture', TURN_QUEUE_MODE:'inline', DURABLE_TURN_QUEUE:'1', REQUIRE_SYNC_STANDBY:'1', REQUIRE_TURN_ID:'1', PIX_SUPPORT_TENANT:'synthetic',
   WORKSPACE_PUBLIC_ORIGIN:'http://localhost', DATABASE_URL:'', REDIS_URL:'' };
 async function tool(script, args = [], overrides = {}, expected = 0) {
   const child = spawn(process.execPath,[script,...args],{ cwd:root,env:{...env,...overrides},stdio:['ignore','pipe','pipe'],windowsHide:true });
@@ -60,7 +60,7 @@ try {
   close.push(() => sql.end({timeout:1}));
   await sql`create extension vector`;
   await Promise.all([tool('server/ops/migrate.mjs'),tool('server/ops/migrate.mjs')]);
-  assert.equal(Number((await sql`select count(*) from support_schema_migrations`)[0].count),10);
+  assert.equal((await sql`select name from support_schema_migrations order by name desc limit 1`)[0].name,'012-durable-turns.sql');
   await sql`update support_schema_migrations set checksum='drift' where name='011-origin-readiness.sql'`;
   await tool('server/ops/migrate.mjs',[],{},1);
   const migration = await readFile(new URL('../../server/src/migrations/011-origin-readiness.sql',import.meta.url),'utf8');
@@ -104,6 +104,9 @@ try {
   assert.equal(result.status,200,JSON.stringify(result.data));
   const path = '/api/cases/'+result.data.case.id;
   const proposal = result.data.aiMessage.id;
+  const receipt = await request(a,'/api/turns/'+body.clientTurnId+'/status',token);
+  assert.equal(receipt.data.state,'complete');
+  assert.equal(receipt.data.value.aiMessage.id,proposal);
   assert.equal((await request(a,'/api/cases',token,body)).data.aiMessage.id,proposal);
   const resumePath = '/api/turns/'+body.clientTurnId+'/resume-creation';
   assert.equal((await request(a,resumePath,token,{})).data.aiMessage.id,proposal);
@@ -157,12 +160,17 @@ try {
   const {sid} = JSON.parse(Buffer.from(token.split('.')[1],'base64url'));
   assert.equal(lab.exec('replica','redis-cli','del','support:session-mcp:'+sid),'1');
   const recoveryBody = {...body,clientTurnId:randomUUID()};
-  const lost = await request(survivor,'/api/cases',token,recoveryBody);
+  const recovered = await request(survivor,'/api/cases',token,recoveryBody);
+  assert.equal(recovered.status,200);
+  // A binding issued by an older version may exist only in Redis.
+  await sql`delete from support_mcp_sessions where sid=${sid}`;
+  const legacyBody = {...body,clientTurnId:randomUUID()};
+  const lost = await request(survivor,'/api/cases',token,legacyBody);
   assert.equal(lost.data.error,'SESSION_MCP_EXPIRED');
   const fresh = await request(survivor,'/api/widget/sessions',credential,{userId:'person',mcpServers:[{id:'pixlojista',url:'https://fixture.example/mcp',accessToken:'synthetic'}]});
-  assert.equal((await request(survivor,'/api/cases',fresh.data.jwt,recoveryBody)).status,200);
+  assert.equal((await request(survivor,'/api/cases',fresh.data.jwt,legacyBody)).status,200);
   assert.equal(external.calls(),1);
-  process.stdout.write('Lost Redis session required renewal and the same turn finished after reauthentication.\n');
+  process.stdout.write('Recovered the encrypted session after Redis loss; a legacy session resumed after renewal.\n');
   lab.exec('standby','sh','-ec',
     'pg_dump -U postgres -Fc aiwidget_dev -f /tmp/drill.dump && createdb -U postgres restored && pg_restore -U postgres -e -d restored /tmp/drill.dump');
   assert.equal(lab.exec('standby','psql','-U','postgres','-d','restored','-Atc',

@@ -1,6 +1,6 @@
 # Intégration du support · contrat v4
 
-**SDK 0.3.1 · Manuel de backend, frontend et d'opération**
+**SDK 0.3.2 · Manuel de backend, frontend et d'opération**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Les nouveaux instantanés sont soumis à validation, rédaction, réduction et b
 
 Le contexte est un instantané du début de la conversation, pas une requête en temps réel. Indiquez les horodatages et les sources. `updateContext()` s'applique au cas suivant ; pour les données actuelles pendant une conversation, utilisez un outil de lecture homologué.
 
-## 9. Frontend et SDK 0.3.1
+## 9. Frontend et SDK 0.3.2
 
 Servez le SDK fixé du paquet ou de l'URL publique. Vérifiez SHA-256 avec `widget.manifest.json`. Évitez les scripts dupliqués, les versions flottantes et le cache de JWT. Le contrôleur de référence dans `widget-controller.mjs` se monte après le bootstrap, attend onOpen, se renouvelle et empêche le montage tardif après la déconnexion.
 

@@ -2,7 +2,7 @@
 
 Extract the ZIP and run `node server.mjs` using Node.js 22 or later. Open the loopback URL printed in the terminal. Open the support chat and ask why the import failed. The reply identifies row 42 and displays the synthetic import and error references. Reset the sample to start a fresh conversation.
 
-`server.mjs` serves the sample on your computer. `starter/sample.js` runs in the browser and answers with local fixtures. `widget.v0.3.1.js` is the pinned widget release. Compare its SHA-256 with `widget.manifest.json`.
+`server.mjs` serves the sample on your computer. `starter/sample.js` runs in the browser and answers with local fixtures. `widget.v0.3.2.js` is the pinned widget release. Compare its SHA-256 with `widget.manifest.json`.
 
 The downloaded sample opens in the language of this kit. Append `?lang=sr-Latn`, `?lang=sr-Cyrl`, or `?lang=ar` to check another available locale. Pass the user's selected locale when mounting the SDK in your application.
 

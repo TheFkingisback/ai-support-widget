@@ -216,8 +216,8 @@
   "28d7194d695f": "the provider dey authenticate a short-lived access token for this resource and subject",
   "874153339dd5": "Mount am for your app server. The two callbacks must use your application's authenticated data.",
   "508a3ec6261e": "This sample dey run for its own window. Only its synthetic requests dem go intercept.",
-  "bd1c6d76a684": "**SDK 0.3.1 · Backend, frontend, and operation manual**",
-  "ee51183e7f59": "Frontend and SDK 0.3.1",
-  "4eca6ae23945": "Contract v4 and SDK 0.3.1",
-  "f9e99e6ba002": "`server.mjs` go serve the sample for your computer. `starter/sample.js` go run for inside browser and answer with local fixtures. `widget.v0.3.1.js` na the pinned widget release. Compare its SHA-256 with `widget.manifest.json`."
+  "9148654ce9c4": "**SDK 0.3.2 · Backend, frontend, and operation manual**",
+  "2fea29eac7ca": "Frontend and SDK 0.3.2",
+  "41e75c3a945f": "Contract v4 and SDK 0.3.2",
+  "12bf690ab20a": "`server.mjs` go serve the sample for your computer. `starter/sample.js` go run for inside browser and answer with local fixtures. `widget.v0.3.2.js` na the pinned widget release. Compare its SHA-256 with `widget.manifest.json`."
 }

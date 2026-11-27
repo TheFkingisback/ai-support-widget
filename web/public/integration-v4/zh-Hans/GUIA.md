@@ -1,6 +1,6 @@
 # 支持集成 · 合同 v4
 
-**SDK 0.3.1 · 后端、前端和操作手册**
+**SDK 0.3.2 · 后端、前端和操作手册**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Content-Type: application/json
 
 上下文是对话开始时的快照，而不是实时查询。请提供时间戳和来源。`updateContext()` 适用于下一个案例；对于对话期间的当前数据，请使用经批准的读取工具。
 
-## 9. 前端和 SDK 0.3.1
+## 9. 前端和 SDK 0.3.2
 
 提供来自包或公共 URL 的固定 SDK。使用 `widget.manifest.json` 检查 SHA-256。避免重复脚本、浮动版本和 JWT 缓存。`widget-controller.mjs` 中的参考控制器在引导后挂载，等待 onOpen，刷新并防止在注销后延迟挂载。
 

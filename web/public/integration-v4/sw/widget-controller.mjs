@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** Pakia SDK ya ndani iliyobandikwa mara moja. Mwenyeji lazima asipakie kamwe toleo la pili la SDK. */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.2.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("SDK isiyotarajiwa tayari imepakiwa"));
   sdkPromise = new Promise((resolve, reject) => {

@@ -2,7 +2,7 @@
 
 Ekstrak ZIP dan jalankan `node server.mjs` menggunakan Node.js 22 atau yang lebih baru. Buka URL loopback yang tercetak di terminal. Buka obrolan dukungan dan tanyakan mengapa impor gagal. Balasan mengidentifikasi baris 42 dan menampilkan referensi impor sintetis dan kesalahan. Atur ulang sampel untuk memulai percakapan baru.
 
-`server.mjs` menyajikan sampel di komputer Anda. `starter/sample.js` berjalan di browser dan menjawab dengan fixture lokal. `widget.v0.3.1.js` adalah rilis widget yang disematkan. Bandingkan SHA-256 dengan `widget.manifest.json`.
+`server.mjs` menyajikan sampel di komputer Anda. `starter/sample.js` berjalan di browser dan menjawab dengan fixture lokal. `widget.v0.3.2.js` adalah rilis widget yang disematkan. Bandingkan SHA-256 dengan `widget.manifest.json`.
 
 Sampel yang diunduh terbuka dalam bahasa kit ini. Tambahkan `?lang=sr-Latn`, `?lang=sr-Cyrl`, atau `?lang=ar` untuk memeriksa lokal lain yang tersedia. Teruskan lokal yang dipilih pengguna saat memasang SDK di aplikasi Anda.
 

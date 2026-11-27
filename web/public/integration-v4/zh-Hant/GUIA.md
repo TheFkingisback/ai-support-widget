@@ -1,6 +1,6 @@
 # 支援整合 · 合約 v4
 
-**SDK 0.3.1 · 後端、前端與操作手冊**
+**SDK 0.3.2 · 後端、前端與操作手冊**
 
 [TOC]
 
@@ -106,7 +106,7 @@ Content-Type: application/json
 
 上下文是會話開始時的快照，而不是即時查詢。請提供時間戳記和來源。`updateContext()` 適用於下一個案例；對於會話期間的當前資料，請使用經批准的讀取工具。
 
-## 9. 前端和 SDK 0.3.1
+## 9. 前端和 SDK 0.3.2
 
 提供來自套件或公共 URL 的固定 SDK。使用 `widget.manifest.json` 檢查 SHA-256。避免重複腳本、浮動版本和 JWT 快取。`widget-controller.mjs` 中的參考控制器在引導後組裝，等待 onOpen，更新並防止登出後延遲組裝。
 

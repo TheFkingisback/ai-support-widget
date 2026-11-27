@@ -45,7 +45,7 @@ button { font: inherit; cursor: pointer }
 <li><a href="#section-6">6. Compulsory context and correct identity</a></li>
 <li><a href="#section-7">7. Fields, limits and normalization</a></li>
 <li><a href="#section-8">8. Privacy and how e dey last</a></li>
-<li><a href="#section-9">9. Frontend and SDK 0.3.1</a></li>
+<li><a href="#section-9">9. Frontend and SDK 0.3.2</a></li>
 <li><a href="#section-10">10. Logout, permissions and history</a></li>
 <li><a href="#section-11">11. CORS, CSP, PWA and access</a></li>
 <li><a href="#section-12">12. MCP servers for session</a></li>
@@ -57,7 +57,7 @@ button { font: inherit; cursor: pointer }
 </ul>
 </div>
 </nav></aside><main><h1 id="section-0">Integrate support · contract v4</h1>
-<p><strong>SDK 0.3.1 · Backend, frontend, and operation manual</strong></p>
+<p><strong>SDK 0.3.2 · Backend, frontend, and operation manual</strong></p>
 <h2 id="section-1">1. How e dey work</h2>
 <p>Your backend go authenticate di user, project di authorized context, and issue one 15-minute session. For di issue call, e fit include di available MCP servers for dat person. Di browser go receive di widget JWT and di context.</p>
 <h2 id="section-2">2. Environments and who dey responsible</h2>
@@ -229,7 +229,7 @@ Content-Type: application/json
 <p>Plan di data before una send am: make una no ever forward headers, cookies, JWTs, credentials, connection strings, signed URLs, binary content, data from other users or raw exports. Replace secrets with support references. Make una no send di whole PRD or complete logs as knowledge base.</p>
 <p>New snapshots go pass through validation, redaction, reduction and budget before dem save am. Messages and results from tools get treatment for known secret patterns. Dis protection na extra: e no be perfect classifier for personal data, e no correct historical records wey don pass and e no replace wetin di client plan.</p>
 <p>Context na snapshot of di beginning of di conversation, e no be real-time query. Give timestamps and sources. <code>updateContext()</code> go work for di next case; for current data during a conversation, use approved reading tool.</p>
-<h2 id="section-9">9. Frontend and SDK 0.3.1</h2>
+<h2 id="section-9">9. Frontend and SDK 0.3.2</h2>
 <p>Serve di SDK wey dem fix from di package or di public URL. Check SHA-256 with <code>widget.manifest.json</code>. Avoid duplicated script, floating version and JWT cache. Di reference controller for <code>widget-controller.mjs</code> go mount after bootstrap, wait for onOpen, renew and prevent late mounting after logout.</p>
 <pre><code class="language-js">const controller = mountSupport({
   apiUrl: 'https://support-ai.pontes.uk',

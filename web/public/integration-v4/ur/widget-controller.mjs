@@ -1,7 +1,7 @@
 let sdkPromise;
 
 /** پن کی گئی مقامی SDK کو ایک بار لوڈ کریں۔ میزبان کو کبھی بھی دوسرا SDK ورژن لوڈ نہیں کرنا چاہیے۔ */
-export function loadSdk(src = '/vendor/ai-support/widget.v0.3.1.js') {
+export function loadSdk(src = '/vendor/ai-support/widget.v0.3.2.js') {
   if (sdkPromise) return sdkPromise;
   if (window.AISupportWidget) return Promise.reject(new Error("غیر متوقع SDK پہلے ہی لوڈ ہو چکا ہے"));
   sdkPromise = new Promise((resolve, reject) => {

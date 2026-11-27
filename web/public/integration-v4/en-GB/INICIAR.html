@@ -45,7 +45,7 @@ button { font: inherit; cursor: pointer }
 <li><a href="#section-6">6. Mandatory context and correct identity</a></li>
 <li><a href="#section-7">7. Fields, limits and normalisation</a></li>
 <li><a href="#section-8">8. Privacy and persistence</a></li>
-<li><a href="#section-9">9. Frontend and SDK 0.3.1</a></li>
+<li><a href="#section-9">9. Frontend and SDK 0.3.2</a></li>
 <li><a href="#section-10">10. Logout, permissions, and history</a></li>
 <li><a href="#section-11">11. CORS, CSP, PWA and access</a></li>
 <li><a href="#section-12">12. MCP servers in session</a></li>
@@ -57,7 +57,7 @@ button { font: inherit; cursor: pointer }
 </ul>
 </div>
 </nav></aside><main><h1 id="section-0">Support Integration · Contract v4</h1>
-<p><strong>SDK 0.3.1 · Backend, Frontend, and Operations Manual</strong></p>
+<p><strong>SDK 0.3.2 · Backend, Frontend, and Operations Manual</strong></p>
 <h2 id="section-1">1. How it works</h2>
 <p>Your backend authenticates the user, projects the authorised context, and issues a 15-minute session. In the issuance call, you can include the MCP servers available to that person. The browser receives the widget's JWT and the context.</p>
 <h2 id="section-2">2. Environments and Responsibilities</h2>
@@ -229,7 +229,7 @@ Content-Type: application/json
 <p>Design data before sending it: never forward headers, cookies, JWTs, credentials, connection strings, signed URLs, binary content, other users' data, or raw exports. Replace secrets with support references. Do not send the entire PRD or full logs as a knowledge base.</p>
 <p>New snapshots undergo validation, redaction, reduction, and budgeting before recording. Messages and tool results are treated for known secret patterns. This protection is complementary: it is not an infallible personal data classifier, does not retroactively correct historical records, nor does it replace client design.</p>
 <p>Context is a snapshot from the start of the conversation, not a real-time query. Provide timestamps and sources. <code>updateContext()</code> applies to the next case; for current data during a conversation, use an approved reading tool.</p>
-<h2 id="section-9">9. Frontend and SDK 0.3.1</h2>
+<h2 id="section-9">9. Frontend and SDK 0.3.2</h2>
 <p>Serve the fixed SDK from the package or public URL. Check SHA-256 with <code>widget.manifest.json</code>. Avoid duplicate script, floating version, and JWT cache. The reference controller in <code>widget-controller.mjs</code> mounts after bootstrap, awaits onOpen, renews, and prevents late mounting after logout.</p>
 <pre><code class="language-js">const controller = mountSupport({
   apiUrl: 'https://support-ai.pontes.uk',
