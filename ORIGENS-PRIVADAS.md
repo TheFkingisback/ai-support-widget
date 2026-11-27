@@ -1,16 +1,22 @@
-# Operação do Support-AI nas três origens de produção
+# Operação do Support-AI na FKB1 e na FKB2
 
-## Produção em 27/11/2026 após a virada dos dados
+## Produção em 27/11/2026 após a retirada da Edu
 
-O PostgreSQL gravável e o Redis primário estão na FKB1. A FKB2 recebe WAL por replicação síncrona e mantém uma réplica Redis. As três APIs comerciais rodam as mesmas imagens e compartilham esse estado. Os antigos escritores da Edu estão parados com reinicialização automática desabilitada. As duas FKBs continuam operando com seus enlaces à antiga fonte desligados.
+O PostgreSQL gravável e o Redis primário estão na FKB1. A FKB2 recebe WAL por replicação síncrona e mantém uma réplica Redis. As APIs comerciais da FKB1 e da FKB2 rodam as mesmas imagens e compartilham esse estado. Os antigos escritores da Edu estão parados com reinicialização automática desabilitada. As duas FKBs continuam operando com seus enlaces à antiga fonte desligados.
 
-O balanceador de `support-ai.pontes.uk` está **ativo desde 27/11/2026 às 15h23 UTC**. Edu, FKB1 e FKB2 recebem tráfego público pelos respectivos túneis da Cloudflare. A seleção é aleatória, com pesos iguais e sem afinidade de sessão. A FKB1 é o fallback. O monitor verifica `/api/ready` por HTTPS na região ENAM. A ativação usou a assinatura existente. Na conferência, a conta compartilhada tinha sete origens contratadas por US$ 30 mensais no total.
+O balanceador de `support-ai.pontes.uk` está ativo desde 27/11/2026 às 15h23 UTC. **Desde as 15h31 UTC, somente FKB1 e FKB2 recebem tráfego público**, pelos respectivos túneis da Cloudflare. A seleção é aleatória, com pesos iguais e sem afinidade de sessão. A FKB1 é o fallback. O monitor verifica `/api/ready` por HTTPS na região ENAM. O pool do Support-AI na Edu está desabilitado e desvinculado do balanceador.
+
+O registro DNS subjacente é um CNAME com proxy apontando para o túnel da FKB1. Se o balanceador for desabilitado, o domínio continuará apontando para uma FKB. O worker embutido na API da Edu foi drenado e o processo encerrou com código 0 e reinicialização automática desabilitada.
+
+Após a retirada do pool, 54 requisições públicas retornaram 200. Os registros mostraram 24 na FKB1, 30 na FKB2 e zero na Edu. Com o worker da Edu parado, uma conversa pelo domínio recebeu resposta do modelo, apresentou o mesmo histórico nas duas FKBs e devolveu a mesma mensagem ao repetir o envio.
+
+Para conferir cada origem ativa, execute `bash /opt/support-ai-live/verify-host.sh after` na FKB1 e na FKB2. Os serviços comerciais usam o projeto Compose `support-live-app` em `/opt/support-ai-live/app`. O SDK publicado é o 0.3.1. A retirada se aplica ao Support-AI. Nesta conferência, `chronosfy.com` e `pixlojista.com.br` ainda tinham registros A de origem apontando para a Edu.
+
+### Verificações durante a transição
 
 Em produção, uma sessão emitida na FKB1 abriu uma conversa pelo domínio público, recebeu uma resposta do modelo e recuperou a mesma mensagem nas três origens. A repetição na FKB2 devolveu o mesmo resultado, a mudança do conteúdo com o mesmo identificador recebeu 409 e outro usuário recebeu 404. As 30 sondagens públicas de saúde durante a virada retornaram 200. A maior espera foi de 43,12 segundos. As duas FKBs restauraram suas primeiras cópias horárias posteriores à promoção.
 
 Após a ativação, os identificadores de uma rodada de 18 requisições públicas apareceram, cada um uma única vez, nos registros das três origens. Todas retornaram 200. Uma conversa de teste pelo domínio balanceado recebeu resposta do modelo, manteve o histórico nas três máquinas e devolveu a mesma mensagem quando o envio foi repetido.
-
-Para conferir cada origem, execute `bash /opt/support-ai-live/verify-host.sh after` no respectivo host. Os serviços comerciais usam o projeto Compose `support-live-app` em `/opt/support-ai-live/app`. O SDK publicado é o 0.3.1. O registro A subjacente ainda aponta para a Edu. Quando a retirada da máquina for autorizada, drene a Edu, retire seu pool do balanceador e troque esse registro para uma FKB. Valide o domínio pelas duas FKBs e os outros produtos hospedados na Edu antes da formatação.
 
 ## Histórico da preparação para a retirada da Edu
 

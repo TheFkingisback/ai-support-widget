@@ -564,3 +564,9 @@
 - Confirmed two batches of 18 public HTTP 200 requests in the private ingress logs. Every request in both batches matched exactly one host. The last batch reached FKB1 eight times, FKB2 eight times and Edu twice.
 - The balanced hostname issued a widget session and served a real model reply, history and duplicate submission. Verified identical history at all origins, a single stored result, a conflicting turn rejected with 409 and cross-user access rejected with 404.
 - All three production host checks passed, including synchronous PostgreSQL and Redis replication between the FKBs. Refreshed the live production evidence. Activation used the existing shared account subscription, which currently reports seven origins and USD 30/month.
+
+## Edu removed from Support-AI production traffic, 27 November 2026
+
+- At 15:31 UTC detached Edu from the enabled hostname balancer, retaining the two equally weighted FKB pools and the FKB1 fallback. Verified that the dedicated Edu pool had no remaining referrers and disabled it.
+- Replaced the old proxied A record for support-ai.pontes.uk with the proxied FKB1 tunnel CNAME. Both live FKB host checks passed with synchronous PostgreSQL and connected Redis replication.
+- Drained the Support-AI API/worker on Edu. It exited cleanly with code 0 and restart disabled. A public conversation then completed on the FKBs, retaining history and idempotency and enforcing user isolation. Three independent batches of 18 public HTTP 200s traced to FKB1 (24) and FKB2 (30), with no matches on the Edu tunnel or its old public ingress.
