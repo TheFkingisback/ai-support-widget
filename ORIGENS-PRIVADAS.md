@@ -6,6 +6,8 @@ As duas APIs passaram a gravar no PostgreSQL o trabalho aceito e o resultado cif
 
 O domínio público respondeu a uma conversa de verificação após a atualização. A consulta pelas duas origens encontrou a mesma mensagem uma vez. O reenvio devolveu a resposta original e outra identidade recebeu 404 ao consultar a conversa.
 
+Na atualização final, 71 das 73 sondagens públicas de `/api/ready` retornaram 200 e duas retornaram 503. Os logs mostraram sondagens que atingiram o limite de 3,5 segundos. Após a atualização, as 35 sondagens consecutivas retornaram 200. A consulta do recibo do turno pelo domínio e pelas duas origens devolveu a mesma mensagem apenas para a identidade autorizada. A Cloudflare marcou as duas FKBs saudáveis e a Edu permaneceu fora do balanceador.
+
 As duas FKBs produziram cópias cifradas em `20261127T162659Z`. A restauração isolada de cada cópia verificou o PostgreSQL, o Redis, as chaves da aplicação, a migração 012 e as duas tabelas novas.
 
 No ensaio isolado com três membros, a API real, o SDK 0.3.2 e um modelo sintético, cada rodada enviou uma mensagem em uma conversa aberta e abriu duas conversas simultâneas. Após interromper os serviços de cada membro, os três envios terminaram pelo SDK. Cada histórico continha uma única mensagem de cada lado. As APIs sobreviventes registraram zero reinicializações automáticas. O roteamento do domínio foi simulado. Os tempos incluem a detecção, a retomada e o processamento do modelo de teste.
