@@ -20,6 +20,8 @@ No ensaio isolado com três membros, a API real, o SDK 0.3.2 e um modelo sintét
 
 O PostgreSQL comercial e o Redis comercial continuam com o primário na FKB1 e a réplica na FKB2. O cluster com eleição automática precisa de um terceiro host permanente fora da Edu. O material para o cluster e o ensaio de perda de membro estão em [scripts/ha/cluster](scripts/ha/cluster/README.md).
 
+As duas FKBs já têm os arquivos de preparação em `/opt/support-ai-live/ha-candidate/5767b147e37feb02`. O arquivo `ha-image.env` em cada uma aponta para a imagem de PostgreSQL com Patroni, etcd e HAProxy de digest `sha256:8d428ff111278205e6917f8851c5c6c86f1c2e9d671185e0d1022c362e0a3041`, conferida nas duas máquinas. Esses arquivos ficam reservados para a migração futura.
+
 ## Produção em 27/11/2026 após a retirada da Edu
 
 O PostgreSQL gravável e o Redis primário estão na FKB1. A FKB2 recebe WAL por replicação síncrona e mantém uma réplica Redis. As APIs comerciais da FKB1 e da FKB2 rodam as mesmas imagens e compartilham esse estado. Os antigos escritores da Edu estão parados com reinicialização automática desabilitada. As duas FKBs continuam operando com seus enlaces à antiga fonte desligados.
