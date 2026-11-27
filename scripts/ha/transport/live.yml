@@ -1,0 +1,18 @@
+services:
+  server:
+    # Keep the exact production key/hash values, including dollar signs.
+    env_file: !override
+      - path: ${SERVER_ENV_FILE:?}
+        format: raw
+    networks: [default, writer]
+  ingress:
+    image: ${NGINX_IMAGE:?}
+    restart: unless-stopped
+    ports: ["127.0.0.1:22780:8080"]
+    volumes:
+      - ./ingress.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [default]
+networks:
+  writer:
+    external: true
+    name: support-live-writer

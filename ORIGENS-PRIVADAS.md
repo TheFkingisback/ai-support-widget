@@ -1,5 +1,33 @@
 # Operação do Support-AI em duas origens
 
+## Retirada definitiva da Edu
+
+Em 27/11/2026, o domínio público `support-ai.pontes.uk` continuava na Edu. O destino do serviço é FKB1 como primário de PostgreSQL e Redis, FKB2 como réplica e as duas FKBs servindo o mesmo site, SDK e API. Durante a transição a Edu também pode servir a aplicação apontando para a FKB1. O retorno à Edu descrito no relatório original deixa de existir quando ela sai do pool.
+
+| Componente | Instalação verificada |
+| --- | --- |
+| Dados comerciais | As duas FKBs receberam réplicas físicas do PostgreSQL e do Redis da Edu. O transporte entre máquinas usa SSH com chaves distintas, verificação da chave do servidor e encaminhamentos restritos a portas de loopback. Banco e fila ficam em rede Docker privada. |
+| Aplicação comercial | Imagens verificadas pelos digests nas três máquinas. O projeto `support-live-app` usa `/opt/support-ai-live/app`. O site respondeu 200 nas três. A API e o worker estão preparados para o mesmo escritor `support-writer`; ficam parados enquanto esse destino está somente para leitura. Os contêineres públicos antigos continuam atendendo na Edu. |
+| Backups | O backup original `20261127T144210Z` foi restaurado separadamente nas duas FKBs. Cada FKB também produz seu próprio backup horário, cifrado para as duas chaves públicas, e mantém sete dias de cópias. As primeiras cópias horárias passaram por restauração do PostgreSQL e verificação do arquivo Redis e das chaves da aplicação. Os dumps de PostgreSQL e Redis são capturados separadamente. |
+| Ensaio | Quatro conversas autenticadas alternaram entre as três origens. Outras quatro alternaram apenas entre as FKBs. O Chromium abriu o widget 0.3.1 na FKB2 com uma sessão emitida na FKB1 e recuperou o histórico após recarregar a página. Em uma base e fila descartáveis nos três hosts, a parada dos escritores da Edu, promoção da FKB1, replicação para a FKB2 e reinício dessa réplica levaram 42,9 segundos. Os dados anteriores e posteriores chegaram ao destino e a repetição preservou um único recibo. |
+| Cloudflare | Há um túnel independente por máquina e um monitor HTTPS de `/api/ready` com o hostname comercial. A FKB1 também tem um ingresso HTTPS próprio, verificado com o certificado de origem. A configuração da conta tem um pool desabilitado para a FKB1. O cadastro de Edu e FKB2 foi recusado pela cota de origens. O DNS público continua apontando para a Edu. |
+
+### Virada dos dados antes de distribuir tráfego
+
+1. Execute `bash /opt/support-ai-live/verify-host.sh before` nas três máquinas. Confira os backups horários, o último restore, os dois fluxos de WAL e as duas réplicas Redis. A revisão candidata já adotou o histórico de migrações de produção e aplicou a migração 011.
+2. Na janela acordada, drene a API antiga e o worker. Confira os trabalhos ativos, em espera, priorizados e agendados da fila `support-ai-turns-v1` e as propostas `executing` ou `unknown`. Preserve os trabalhos pendentes. Uma ação de resultado incerto exige consulta ao receptor antes de repetição. Pare a API antiga com encerramento gracioso e confirme a saída do processo.
+3. Com os escritores drenados, registre o identificador e a posição de WAL do primário e o identificador e o offset do Redis. Aguarde os dois destinos alcançarem essas posições na mesma linhagem. Desabilite a reinicialização automática e pare os contêineres comerciais antigos de API, PostgreSQL e Redis. Verifique o isolamento na própria Edu antes de promover. Mantenha os volumes para recuperação.
+4. Promova o PostgreSQL da FKB1 com `pg_promote` e o Redis com `REPLICAOF NO ONE`. Persista a mudança do Redis com `CONFIG REWRITE`. Na FKB2, altere `primary_conninfo` para `host=support-fkb1 port=5432 user=support_geo_rep application_name=support_fkb2 passfile=/run/support/pgpass sslmode=disable` e recarregue o PostgreSQL. O enlace remoto usa o túnel SSH com chave fixada. Reaponte o Redis para `support-fkb1 6379` e persista a configuração. Confirme a nova linha do tempo e a fila. Na FKB1, configure `synchronous_standby_names='FIRST 1 (support_fkb2)'`, recarregue e confirme `sync_state='sync'`. Remova a dependência dos túneis `support-source-link` nas duas FKBs.
+5. Em cada diretório `/opt/support-ai-live/app`, execute `docker compose -p support-live-app --env-file release.env -f docker-compose.origin.yml -f live.yml up -d --no-deps --force-recreate --pull never server`. Confira `verify-host.sh after` nas três máquinas. Na Edu, confirme que o vhost ativo corresponde a `nginx-before.conf`. O candidato validado `nginx-fkb-data.conf` direciona a entrada comercial existente à nova aplicação local. Teste a configuração antes do reload e valide uma conversa autenticada pelo domínio. A partir da primeira escrita na FKB1, qualquer reversão da aplicação precisa usar o banco e a fila promovidos.
+
+### Ativação posterior e liberação física
+
+A configuração de operação `support-ai-balancing-disabled.template.json` em `PontesOps/ha` contém as fases de três e de duas origens e o registro de contingência que substituirá o A da Edu. Complete a cota e os pools específicos do Support-AI. O arquivo preparado `/opt/support-ai-live/app/allow-cloudflare.sh` na FKB1 libera somente as faixas IPv4 da Cloudflare para a porta 443 daquele endereço. Reconfira as faixas antes de aplicá-lo. O ingresso da FKB2 usa o túnel. Faça estas verificações ainda com o balanceamento desligado.
+
+Depois do aceite, habilite o balanceamento **somente** para `support-ai.pontes.uk`, com as três origens. Valide site, SDK, sessão, escrita, histórico e fila ao alternar entre elas. Para a retirada, drene as conexões da Edu, retire-a dos pools, confira o fallback e substitua o A subjacente que ainda aponta para ela. Valide novamente com apenas as FKBs e com os enlaces à Edu parados. Confira também os domínios das integrações antes de liberar a máquina inteira. Em 27/11/2026, `trackshare.pontes.uk`, `chronosfy.com` e `pixlojista.com.br` ainda tinham registros de origem na Edu.
+
+## Histórico da bancada
+
 Os comandos abaixo preparam o Support-AI em rede privada. Use credenciais, banco, filas e conectores sintéticos durante a homologação. A entrada pública dos oito produtos continua na Edu até o aceite global.
 
 ## Publicação
