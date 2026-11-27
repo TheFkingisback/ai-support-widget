@@ -1,6 +1,16 @@
 # Operação do Support-AI em duas origens
 
-## Retirada definitiva da Edu
+## Produção em 27/11/2026 após a virada dos dados
+
+O PostgreSQL gravável e o Redis primário estão na FKB1. A FKB2 recebe WAL por replicação síncrona e mantém uma réplica Redis. As três APIs comerciais rodam as mesmas imagens e compartilham esse estado. Os antigos escritores da Edu estão parados com reinicialização automática desabilitada. As duas FKBs continuam operando com seus enlaces à antiga fonte desligados. A Edu atende o registro público atual com a nova aplicação.
+
+Na Cloudflare, o balanceador de `support-ai.pontes.uk` está cadastrado e desligado. Os pools `support-ai-edu`, `support-ai-fkb1` e `support-ai-fkb2` estão habilitados e monitorados. Cada origem recebe tráfego pelo próprio Cloudflare Tunnel. O monitor usa HTTPS em `/api/ready`, o hostname comercial e a região de sondagem ENAM. Os três pools têm o mesmo peso, a afinidade de sessão está desligada e o fallback é a FKB1. A assinatura da conta passou de três para cinco origens e de US$ 10 para US$ 20 por mês.
+
+Em produção, uma sessão emitida na FKB1 abriu uma conversa pelo domínio público, recebeu uma resposta do modelo e recuperou a mesma mensagem nas três origens. A repetição na FKB2 devolveu o mesmo resultado, a mudança do conteúdo com o mesmo identificador recebeu 409 e outro usuário recebeu 404. As 30 sondagens públicas de saúde durante a virada retornaram 200. A maior espera foi de 43,12 segundos. As duas FKBs restauraram suas primeiras cópias horárias posteriores à promoção.
+
+Para conferir cada origem, execute `bash /opt/support-ai-live/verify-host.sh after` no respectivo host. Os serviços comerciais usam o projeto Compose `support-live-app` em `/opt/support-ai-live/app`. O SDK publicado é o 0.3.1. O registro A subjacente ainda aponta para a Edu. Antes de desligá-la fisicamente, habilite o balanceador do domínio, valide as conversas, drene a Edu, retire seu pool do balanceador e troque o registro subjacente para uma FKB. Valide os outros produtos hospedados na Edu antes da formatação.
+
+## Histórico da preparação para a retirada da Edu
 
 Em 27/11/2026, o domínio público `support-ai.pontes.uk` continuava na Edu. O destino do serviço é FKB1 como primário de PostgreSQL e Redis, FKB2 como réplica e as duas FKBs servindo o mesmo site, SDK e API. Durante a transição a Edu também pode servir a aplicação apontando para a FKB1. O retorno à Edu descrito no relatório original deixa de existir quando ela sai do pool.
 
