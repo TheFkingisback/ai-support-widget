@@ -1,0 +1,50 @@
+name: support-private-data
+services:
+  db:
+    image: ${POSTGRES_IMAGE:?}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_PASSWORD_FILE: /run/support/admin
+    volumes:
+      - primary:/var/lib/postgresql/data
+      - ./private/db:/run/support:ro
+      - ./init-db.sh:/docker-entrypoint-initdb.d/99-support.sh:ro
+    command: [postgres, -c, ssl=on, -c, ssl_cert_file=/run/support/tls.crt, -c, ssl_key_file=/run/support/tls.key, -c, wal_keep_size=128MB]
+    networks: [data]
+  standby:
+    image: ${POSTGRES_IMAGE:?}
+    restart: unless-stopped
+    environment:
+      PGDATA: /var/lib/postgresql/data/replica
+    volumes:
+      - secondary:/var/lib/postgresql/data
+      - ./private/standby:/run/support:ro
+      - ./standby.sh:/opt/support/standby.sh:ro
+    entrypoint: [/bin/bash, /opt/support/standby.sh]
+    networks: [data]
+  cache:
+    image: ${REDIS_IMAGE:?}
+    restart: unless-stopped
+    volumes:
+      - cache:/data
+      - ./private/cache:/run/support:ro
+    command: [redis-server, /run/support/redis.conf]
+    networks: [data]
+  cache-replica:
+    image: ${REDIS_IMAGE:?}
+    restart: unless-stopped
+    volumes:
+      - replica:/data
+      - ./private/cache-replica:/run/support:ro
+    command: [redis-server, /run/support/redis.conf]
+    networks: [data]
+volumes:
+  primary: {}
+  secondary: {}
+  cache: {}
+  replica: {}
+networks:
+  data:
+    name: support-private-data
+    internal: true

@@ -27,8 +27,17 @@ domain=${domain%\"}
 [[ "$domain" == support-ai.pontes.uk ]]
 python3 "$release/scripts/verify-assets.py"
 
-docker build -t "$server_image" -f "$release/Dockerfile.server" "$release"
-docker build -t "$web_image" --build-arg "NEXT_PUBLIC_API_URL=https://$domain" -f "$release/Dockerfile.web" "$release"
+if [[ -n ${RELEASE_SERVER_IMAGE:-} || -n ${RELEASE_WEB_IMAGE:-} ]]; then
+  for image in "${RELEASE_SERVER_IMAGE:-}" "${RELEASE_WEB_IMAGE:-}"; do
+    [[ "$image" =~ ^[^[:space:]@]+@sha256:[0-9a-f]{64}$ ]] || { echo 'Both prepared image digests are required' >&2; exit 1; }
+    docker image inspect "$image" >/dev/null
+  done
+  server_image=$RELEASE_SERVER_IMAGE
+  web_image=$RELEASE_WEB_IMAGE
+else
+  docker build -t "$server_image" -f "$release/Dockerfile.server" "$release"
+  docker build -t "$web_image" --build-arg "NEXT_PUBLIC_API_URL=https://$domain" -f "$release/Dockerfile.web" "$release"
+fi
 
 # Check the new web image on a temporary loopback port before replacing production.
 candidate=$(docker run -d --rm --publish 127.0.0.1::3000 "$web_image")

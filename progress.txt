@@ -532,3 +532,11 @@
 - Verified 346 server, 36 widget, 40 web and two integration contract tests. Verified the production web build, server image, locale catalogs, and downloadable assets.
 - Two local API processes shared a session and proposal. After the synthetic Pix receiver committed, the drill killed its worker, stopped the old PostgreSQL and Redis primaries and promoted their replicas. Replaying the confirmation returned the stored reply, with one dispatch, one receipt and one reconciliation audit event. Restored the database with pgvector and verified the proposal and history.
 - Chromium retried the lost HTTP response with the same turn ID. Reload restored the conversation without a new send. Release artifacts and tests are local. Private acceptance on the two FKB hosts and the coordinated eight-product routing exercise remain pending.
+
+## 2026-11-27 — Private FKB1 origin
+
+- Installed the Support-AI API, worker, site, SDK and TLS ingress on FKB1 with loopback-only publications, an isolated pgvector database, a synchronous PostgreSQL standby, and authenticated TLS Redis with a replica. All bench state is synthetic. The two data replicas in this bench share the host of their primaries.
+- Verified four concurrent authenticated conversations with idempotency conflicts and user isolation. Chromium checked the served SDK integrity, sent a message and restored its history after reload. Pausing the standby changed readiness to HTTP 503 in nine seconds while liveness remained 200. Restoring replication brought readiness back to 200.
+- Restored the synthetic FKB1 dump on a separate machine. On Edu, restored a fresh production dump into an isolated database, ran the candidate migration and matched tenant, case, message, proposal and integration credential counts.
+- Added a release path that uses two locally preloaded registry digests and retains the existing backup and rollback procedure. Reproducing the private bench requires Docker Compose, Bash, Python 3 and OpenSSL on Linux.
+- The Pix portal integration harness used FKB1 as its real HTTPS session issuer for two synthetic identities and authenticated the returned tokens with FKB1. The Pix backend checked preview and confirmed delivery twice with one recipient in its test mailbox. The harness invoked the Pix callback inside its isolated environment.

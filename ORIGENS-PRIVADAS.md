@@ -48,3 +48,22 @@ node scripts/ha/verify.mjs
 O ensaio usa uma réplica PostgreSQL síncrona, espera a réplica Redis alcançar o primário e só promove depois de parar os escritores antigos. A máquina única de laboratório, o retorno coordenado dos oito produtos à Edu e a operação na rede real das FKBs têm condições de falha diferentes.
 
 Para reproduzir a perda de resposta no navegador, defina `CHROMIUM_BIN` com o caminho do Chromium Headless Shell e execute `node scripts/ha/verify-browser.mjs`. Ele abre o SDK empacotado em um perfil temporário, interrompe a resposta HTTP após o registro da conversa e recarrega a página.
+
+## Bancada privada instalada
+
+Em 27/11/2026, a FKB1 recebeu a aplicação do commit `ad5679a8304b`. O diretório da bancada é `/opt/support-ai-private`. O registro de imagens usa a porta local 22540. O HTTPS de homologação usa a porta local 22443 e o nome `support-ai.pontes.uk`. A CA de homologação fica em `private/public-ca.crt`. Os serviços de dados têm TLS e credenciais próprias. O modelo da bancada devolve uma resposta sintética quando recebe a chave reservada para esse ensaio. O transporte HTTPS dos conectores MCP continua usando a validação da aplicação.
+
+Para reproduzir a bancada em um host Linux com Docker Compose, copie `scripts/ha/private/` e `docker-compose.origin.yml` para esse diretório privado. Disponibilize as imagens já verificadas com os nomes locais `support-private/server:<revisão>` e `support-private/web:<revisão>`. O instalador cadastra os digests no registro local, inicializa um banco de homologação vazio, aplica as migrações e verifica a gravação síncrona e a réplica Redis. Guarde o código usado para gerar as imagens em `src-<revisão>`. Execute os comandos como operador no host da bancada.
+
+```sh
+cd /opt/support-ai-private
+bash install.sh ad5679a8304b
+python3 smoke.py src-ad5679a8304b
+bash check-standby.sh
+```
+
+As duas réplicas dessa configuração de bancada ficam no mesmo host dos seus primários. Ela permite testar perda de processo, integridade, isolamento e recuperação do cliente. Uma distribuição entre domínios de falha exige provisionar os endpoints privados compartilhados, promover uma réplica atualizada e isolar o escritor anterior. Ao preparar a segunda origem, use as imagens identificadas em `release.env` e o mesmo estado de homologação. Rodar o instalador de banco em outro host criaria um segundo banco independente.
+
+O comando `smoke.py` valida o certificado e o SRI do SDK, envia quatro conversas autenticadas, repete cada turno, confere o histórico e testa a leitura por outro usuário. A variável `ORIGIN_PORTS` aceita duas portas locais quando há túneis para duas origens usando a mesma autoridade certificadora de ensaio. `check-standby.sh` pausa apenas a réplica do projeto privado e mede a retirada e o retorno da prontidão. Os testes de navegador usam o SDK servido pela origem e uma sessão curta de um tenant sintético.
+
+Na Edu, `scripts/ha/verify-edu-restore.sh <revisão>` faz um dump da produção e valida a migração em um contêiner isolado. A variável opcional `RESTORE_SERVER_IMAGE` seleciona o digest do servidor a validar. Para ativar imagens previamente verificadas, o script normal de release aceita `RELEASE_SERVER_IMAGE` e `RELEASE_WEB_IMAGE` com os dois digests disponíveis no Docker local. O backup e as imagens de reversão ficam em `/root/ops-backups`. Antes de uma virada pública, confirme também a cópia externa recuperável dos dados comerciais no destino aprovado pelo proprietário.
