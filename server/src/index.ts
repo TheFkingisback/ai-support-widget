@@ -64,7 +64,7 @@ async function main() {
     costRecorder: costSvc,
     tenantService,
     resolveMcp: sessionMcp.resolve,
-    actions: createActionService(createActionStore(db, env.REQUIRE_SYNC_STANDBY === '1'), gateway),
+    actions: createActionService(createActionStore(db, env.REQUIRE_SYNC_STANDBY === '1', env.REQUIRE_ACTION_REPLAY === '1'), gateway),
     apiKey: env.OPENROUTER_API_KEY,
     modelPolicy: 'fast',
   });

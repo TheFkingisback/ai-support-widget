@@ -28,6 +28,7 @@ const envSchema = z.object({
   TURN_QUEUE_MODE: z.enum(['off', 'inline', 'producer', 'worker']).optional(),
   DURABLE_TURN_QUEUE: z.enum(['0','1']).optional(),
   REQUIRE_SYNC_STANDBY: z.enum(['0','1']).optional(),
+    REQUIRE_ACTION_REPLAY: z.enum(['0','1']).optional(),
   REQUIRE_TURN_ID: z.enum(['0','1']).optional(),
   TURN_WORKER_CONCURRENCY: z.coerce.number().int().positive().optional(),
   JWT_MAX_AGE: z.string().optional(),

@@ -1,4 +1,5 @@
-import { and, eq, desc } from 'drizzle-orm';
+import { and, eq, desc, sql } from 'drizzle-orm';
+import { setTimeout as delay } from 'node:timers/promises';
 import { synchronousWrites } from '../../shared/readiness.js';
 import { pgTable, text, jsonb, timestamp, bigserial } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -23,7 +24,7 @@ export interface ActionStore {
 const scope = (p: Principal) => and(eq(actionProposals.tenantId, p.tenantId),
   eq(actionProposals.userId, p.userId), eq(actionProposals.caseId, p.caseId));
 /** Claim transitions atomically before calling a provider. No connection is held during network I/O. */
-export function createActionStore(db: PostgresJsDatabase, requireSync = false): ActionStore {
+export function createActionStore(db: PostgresJsDatabase, requireSync = false, requireActionReplay = false): ActionStore {
   return {
     async latest(p) {
       const rows = await db.select().from(actionProposals).where(scope(p))
@@ -38,6 +39,24 @@ export function createActionStore(db: PostgresJsDatabase, requireSync = false): 
       }).where(and(scope(p), eq(actionProposals.id, p.id), eq(actionProposals.state, expected),
         requireSync && p.state === 'executing' ? synchronousWrites : undefined)).returning({ id: actionProposals.id });
       if (!rows.length) throw new AppError(409, 'ACTION_STATE_CONFLICT', 'Proposal is unavailable');
+      if (requireActionReplay && p.state === 'executing') {
+        // The UPDATE above has committed. The gateway must only dispatch after
+        // its claim is present on both data nodes, including after reconnect.
+        const [claim] = await db.execute<{ barrier: string }>(sql`
+          SELECT pg_current_wal_insert_lsn()::text AS barrier FROM action_proposals
+          WHERE id=${p.id} AND state='executing'`);
+        if (claim) {
+          const deadline = Date.now() + 5000;
+          do {
+            const [state] = await db.execute<{ safe: boolean }>(sql`
+              SELECT sentinel_guard.replayed(${claim.barrier}::pg_lsn) AS safe
+              FROM action_proposals WHERE id=${p.id} AND state='executing'`);
+            if (state?.safe) return;
+            await delay(150);
+          } while (Date.now() < deadline);
+        }
+        throw new AppError(503, 'ACTION_REQUIRES_RECONCILIATION', 'Action confirmation requires reconciliation');
+      }
     },
   };
 }
