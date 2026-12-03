@@ -8,3 +8,5 @@ web/public/widget.bundle.js -text
 web/public/integration-v4/**/* text eol=lf
 web/public/downloads/**/*.json text eol=lf
 integration/translations/*.json text eol=lf
+# Release images verify migrations by hash.
+server/src/migrations/*.sql text eol=lf
