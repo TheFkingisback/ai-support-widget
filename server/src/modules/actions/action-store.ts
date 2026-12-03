@@ -49,14 +49,16 @@ export function createActionStore(db: PostgresJsDatabase, requireSync = false, r
         return false;
       });
       if (replicated) return;
-      // The caller dispatches only after save() resolves, so this action was never sent to the provider.
-      await db.update(actionProposals).set({ state: 'pending_confirmation' }).where(claim);
-      throw new AppError(503, 'ACTION_STANDBY_UNAVAILABLE', 'The change was not sent. Confirm it again shortly');
+      // With one data node down, actions keep working. Losing this node too could repeat an email;
+      // providers derive payment keys from the proposal, so a repeated charge is refused.
+      const [held] = await db.select({ id: actionProposals.id }).from(actionProposals).where(claim);
+      if (!held) throw new AppError(409, 'ACTION_STATE_CONFLICT', 'Proposal is unavailable');
+      log.warn('Action dispatched without a standby copy', undefined, { proposalId: p.id });
     },
   };
 
-  // The claim has committed on the primary. Wait until it is durable on the other data node too,
-  // because a promotion that lost it would let the same confirmation be dispatched again.
+  // Prefer a claim that is durable on both data nodes: a promotion that lost it would let the
+  // same confirmation be dispatched again.
   async function reachedStandby(claim: SQL | undefined): Promise<boolean> {
     const [row] = await db.execute<{ barrier: string }>(sql`
       SELECT pg_current_wal_insert_lsn()::text AS barrier FROM action_proposals WHERE ${claim}`);

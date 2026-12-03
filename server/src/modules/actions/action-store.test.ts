@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { readFile } from 'node:fs/promises';
@@ -45,24 +45,23 @@ describe.skipIf(!url)('Action store on PostgreSQL', () => {
     const claims = await Promise.allSettled([store, createActionStore(db)].map(s => s.save(a, 'pending_confirmation')));
     expect(claims.filter(c => c.status === 'fulfilled')).toHaveLength(1);
   });
-  it('returns an unsent claim for confirmation while no standby holds it', async () => {
+  it('dispatches from one data node, but never on a claim lost in a promotion', async () => {
     const f = await fixture(); await f.prepare();
     const a = { ...f.records[0], presentedMessageId: null, caseId: 'cas_degraded' };
     await client`insert into cases(id) values (${a.caseId})`;
     await client`insert into tenants(id) values (${a.tenantId}) on conflict do nothing`;
     await root`create schema sentinel_guard`;
-    const standby = (present: boolean) => root.unsafe(
-      `create or replace function sentinel_guard.replayed(pg_lsn) returns boolean language sql as 'select ${present}'`);
+    await root`create function sentinel_guard.replayed(pg_lsn) returns boolean language sql as 'select false'`;
     try {
-      await standby(false);
       const guarded = createActionStore(db, false, true);
       await guarded.insert(a);
       const claim = () => guarded.save({ ...a, state: 'executing' }, 'pending_confirmation');
-      await expect(claim()).rejects.toMatchObject({ errorCode: 'ACTION_STANDBY_UNAVAILABLE' });
-      expect((await guarded.latest(a))?.state).toBe('pending_confirmation');
-      await standby(true);
+      const lost = claim();
+      await vi.waitFor(async () => expect((await guarded.latest(a))?.state).toBe('executing'));
+      await client`update action_proposals set state='pending_confirmation' where id=${a.id}`;
+      await expect(lost).rejects.toMatchObject({ errorCode: 'ACTION_STATE_CONFLICT' });
       await claim();
       expect((await guarded.latest(a))?.state).toBe('executing');
     } finally { await root`drop schema sentinel_guard cascade`; }
-  }, 15_000);
+  }, 20_000);
 });
