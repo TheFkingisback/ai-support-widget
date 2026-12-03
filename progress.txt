@@ -570,3 +570,9 @@
 - At 15:31 UTC detached Edu from the enabled hostname balancer, retaining the two equally weighted FKB pools and the FKB1 fallback. Verified that the dedicated Edu pool had no remaining referrers and disabled it.
 - Replaced the old proxied A record for support-ai.pontes.uk with the proxied FKB1 tunnel CNAME. Both live FKB host checks passed with synchronous PostgreSQL and connected Redis replication.
 - Drained the Support-AI API/worker on Edu. It exited cleanly with code 0 and restart disabled. A public conversation then completed on the FKBs, retaining history and idempotency and enforcing user isolation. Three independent batches of 18 public HTTP 200s traced to FKB1 (24) and FKB2 (30), with no matches on the Edu tunnel or its old public ingress.
+
+## Readiness probe write rate, 3 December 2026
+
+- Infra reported about 20.9k writes and sequential scans on the one-row support_origin_probe table in roughly two days. /api/ready wrote on almost every call because the 10-second Docker healthcheck outlasted the 5-second success cache.
+- A healthy result is now reused for READY_CACHE_SECONDS (default 30, allowed 1-60); a failure is still retried after one second. The probe still commits on the primary with the synchronous-standby check, so a read-only or unacknowledged writer still leaves the pool, now within the cache window plus the monitor interval.
+- Tests: 336 passed and 15 skipped across 51 files (5 files skipped without disposable PostgreSQL/Redis). Takes effect on the FKBs with the next server release.

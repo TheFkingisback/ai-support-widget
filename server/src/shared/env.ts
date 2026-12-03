@@ -30,6 +30,7 @@ const envSchema = z.object({
   REQUIRE_SYNC_STANDBY: z.enum(['0','1']).optional(),
     REQUIRE_ACTION_REPLAY: z.enum(['0','1']).optional(),
   REQUIRE_TURN_ID: z.enum(['0','1']).optional(),
+  READY_CACHE_SECONDS: z.coerce.number().int().min(1).max(60).optional(),
   TURN_WORKER_CONCURRENCY: z.coerce.number().int().positive().optional(),
   JWT_MAX_AGE: z.string().optional(),
   TOKEN_ENCRYPTION_KEY: z.string().min(32).optional(),

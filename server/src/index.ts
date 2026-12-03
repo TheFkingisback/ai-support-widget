@@ -97,7 +97,8 @@ async function main() {
   } : undefined;
 
   const app = await buildApp({
-    originReady: queue ? originReadiness(db, queue.probe, env.REQUIRE_SYNC_STANDBY === '1') : undefined,
+    originReady: queue ? originReadiness(db, queue.probe, env.REQUIRE_SYNC_STANDBY === '1',
+      (env.READY_CACHE_SECONDS ?? 30) * 1000) : undefined,
     requireTurnId: env.REQUIRE_TURN_ID === '1',
     jwtSecret: env.WIDGET_JWT_SECRET,
     sessionRouteOpts: {

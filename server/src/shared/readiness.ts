@@ -6,7 +6,10 @@ import { errorCode, log } from './logger.js';
 export const synchronousWrites = sql`current_setting('synchronous_commit') in ('on','remote_apply')
   and trim(current_setting('synchronous_standby_names')) <> ''`;
 
-export function originReadiness(db: PostgresJsDatabase, workerProbe: () => Promise<boolean>, requireSync = false) {
+// Each probe commits a write on the shared primary, so a healthy result is reused for successTtlMs;
+// a failed one is retried after a second so a recovered origin rejoins quickly.
+export function originReadiness(db: PostgresJsDatabase, workerProbe: () => Promise<boolean>, requireSync = false,
+  successTtlMs = 30_000) {
   let inflight: Promise<boolean> | undefined;
   let expires = 0;
   let last = false;
@@ -29,7 +32,7 @@ export function originReadiness(db: PostgresJsDatabase, workerProbe: () => Promi
       return false;
     }).then(ok => {
       last = ok;
-      expires = Date.now() + (ok ? 5000 : 1000);
+      expires = Date.now() + (ok ? successTtlMs : 1000);
       return ok;
     }).finally(() => { inflight = undefined; });
     let timer: ReturnType<typeof setTimeout> | undefined;
