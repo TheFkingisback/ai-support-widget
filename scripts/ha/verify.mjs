@@ -17,7 +17,7 @@ const secret = () => randomBytes(32).toString('hex');
 const env = { ...process.env, NODE_ENV:'test', JWT_SECRET:secret(), WIDGET_JWT_SECRET:secret(),
   ADMIN_JWT_SECRET:secret(), ADMIN_API_KEY:secret(), TOKEN_ENCRYPTION_KEY:secret(),
   ADMIN_EMAIL:'test@example.invalid', ADMIN_PASSWORD_HASH:'scrypt-v1:'+secret().slice(0,32)+':'+secret()+secret(),
-  LOG_LEVEL:'low', OPENROUTER_API_KEY:'fixture', TURN_QUEUE_MODE:'inline', DURABLE_TURN_QUEUE:'1', REQUIRE_SYNC_STANDBY:'1', REQUIRE_TURN_ID:'1', PIX_SUPPORT_TENANT:'synthetic',
+  LOG_LEVEL:'low', OPENROUTER_API_KEY:'fixture', TURN_QUEUE_MODE:'inline', DURABLE_TURN_QUEUE:'1', REQUIRE_SYNC_STANDBY:'1', REQUIRE_TURN_ID:'1', READY_CACHE_SECONDS:'5', PIX_SUPPORT_TENANT:'synthetic',
   WORKSPACE_PUBLIC_ORIGIN:'http://localhost', DATABASE_URL:'', REDIS_URL:'' };
 async function tool(script, args = [], overrides = {}, expected = 0) {
   const child = spawn(process.execPath,[script,...args],{ cwd:root,env:{...env,...overrides},stdio:['ignore','pipe','pipe'],windowsHide:true });

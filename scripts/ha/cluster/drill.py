@@ -230,6 +230,7 @@ def main(app_image=None):
                     "TURN_QUEUE_MODE": "inline",
                     "REQUIRE_SYNC_STANDBY": "1",
                     "REQUIRE_TURN_ID": "1",
+                    "READY_CACHE_SECONDS": "5",
                     "REDIS_URL": redis_url,
                     "REDIS_SENTINELS": ",".join(ip + ":26379" for ip in peers.values()),
                     "REDIS_SENTINEL_MASTER": "support-ai",
