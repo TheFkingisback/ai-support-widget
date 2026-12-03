@@ -45,4 +45,24 @@ describe.skipIf(!url)('Action store on PostgreSQL', () => {
     const claims = await Promise.allSettled([store, createActionStore(db)].map(s => s.save(a, 'pending_confirmation')));
     expect(claims.filter(c => c.status === 'fulfilled')).toHaveLength(1);
   });
+  it('returns an unsent claim for confirmation while no standby holds it', async () => {
+    const f = await fixture(); await f.prepare();
+    const a = { ...f.records[0], presentedMessageId: null, caseId: 'cas_degraded' };
+    await client`insert into cases(id) values (${a.caseId})`;
+    await client`insert into tenants(id) values (${a.tenantId}) on conflict do nothing`;
+    await root`create schema sentinel_guard`;
+    const standby = (present: boolean) => root.unsafe(
+      `create or replace function sentinel_guard.replayed(pg_lsn) returns boolean language sql as 'select ${present}'`);
+    try {
+      await standby(false);
+      const guarded = createActionStore(db, false, true);
+      await guarded.insert(a);
+      const claim = () => guarded.save({ ...a, state: 'executing' }, 'pending_confirmation');
+      await expect(claim()).rejects.toMatchObject({ errorCode: 'ACTION_STANDBY_UNAVAILABLE' });
+      expect((await guarded.latest(a))?.state).toBe('pending_confirmation');
+      await standby(true);
+      await claim();
+      expect((await guarded.latest(a))?.state).toBe('executing');
+    } finally { await root`drop schema sentinel_guard cascade`; }
+  }, 15_000);
 });

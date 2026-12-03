@@ -1,9 +1,10 @@
-import { and, eq, desc, sql } from 'drizzle-orm';
+import { and, eq, desc, sql, type SQL } from 'drizzle-orm';
 import { setTimeout as delay } from 'node:timers/promises';
 import { synchronousWrites } from '../../shared/readiness.js';
 import { pgTable, text, jsonb, timestamp, bigserial } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { AppError } from '../../shared/errors.js';
+import { errorCode, log } from '../../shared/logger.js';
 import type { ActionRecord, Principal, Proposal, ActionState } from './action-contract.js';
 
 export const actionProposals = pgTable('action_proposals', {
@@ -33,30 +34,40 @@ export function createActionStore(db: PostgresJsDatabase, requireSync = false, r
     },
     async insert(p) { await db.insert(actionProposals).values(p); },
     async save(p, expected) {
+      const updatedAt = new Date();
       const rows = await db.update(actionProposals).set({ state: p.state,
-        presentedMessageId: p.presentedMessageId, confirmationMessageId: p.confirmationMessageId,
-        updatedAt: new Date(),
+        presentedMessageId: p.presentedMessageId, confirmationMessageId: p.confirmationMessageId, updatedAt,
       }).where(and(scope(p), eq(actionProposals.id, p.id), eq(actionProposals.state, expected),
         requireSync && p.state === 'executing' ? synchronousWrites : undefined)).returning({ id: actionProposals.id });
       if (!rows.length) throw new AppError(409, 'ACTION_STATE_CONFLICT', 'Proposal is unavailable');
-      if (requireActionReplay && p.state === 'executing') {
-        // The UPDATE above has committed. The gateway must only dispatch after
-        // its claim is present on both data nodes, including after reconnect.
-        const [claim] = await db.execute<{ barrier: string }>(sql`
-          SELECT pg_current_wal_insert_lsn()::text AS barrier FROM action_proposals
-          WHERE id=${p.id} AND state='executing'`);
-        if (claim) {
-          const deadline = Date.now() + 5000;
-          do {
-            const [state] = await db.execute<{ safe: boolean }>(sql`
-              SELECT sentinel_guard.replayed(${claim.barrier}::pg_lsn) AS safe
-              FROM action_proposals WHERE id=${p.id} AND state='executing'`);
-            if (state?.safe) return;
-            await delay(150);
-          } while (Date.now() < deadline);
-        }
-        throw new AppError(503, 'ACTION_REQUIRES_RECONCILIATION', 'Action confirmation requires reconciliation');
-      }
+      if (!requireActionReplay || p.state !== 'executing') return;
+      // updatedAt identifies this claim, so a claim made after a promotion is never mistaken for it.
+      const claim = and(scope(p), eq(actionProposals.id, p.id), eq(actionProposals.state, 'executing'),
+        eq(actionProposals.updatedAt, updatedAt));
+      const replicated = await reachedStandby(claim).catch(error => {
+        log.warn('Action claim replication check failed', undefined, { proposalId: p.id, errorCode: errorCode(error) });
+        return false;
+      });
+      if (replicated) return;
+      // The caller dispatches only after save() resolves, so this action was never sent to the provider.
+      await db.update(actionProposals).set({ state: 'pending_confirmation' }).where(claim);
+      throw new AppError(503, 'ACTION_STANDBY_UNAVAILABLE', 'The change was not sent. Confirm it again shortly');
     },
   };
+
+  // The claim has committed on the primary. Wait until it is durable on the other data node too,
+  // because a promotion that lost it would let the same confirmation be dispatched again.
+  async function reachedStandby(claim: SQL | undefined): Promise<boolean> {
+    const [row] = await db.execute<{ barrier: string }>(sql`
+      SELECT pg_current_wal_insert_lsn()::text AS barrier FROM action_proposals WHERE ${claim}`);
+    if (!row) return false;
+    const deadline = Date.now() + 5000;
+    do {
+      const [state] = await db.execute<{ safe: boolean }>(sql`
+        SELECT sentinel_guard.replayed(${row.barrier}::pg_lsn) AS safe FROM action_proposals WHERE ${claim}`);
+      if (state?.safe) return true;
+      await delay(150);
+    } while (Date.now() < deadline);
+    return false;
+  }
 }

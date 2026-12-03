@@ -579,3 +579,10 @@
 - Production still runs REQUIRE_SYNC_STANDBY=0 on the shared Patroni writer, so the probe proves a commit on the primary but not a synchronous standby acknowledgement.
 - Deployed revision 3b6b08bf3c5a as sentinel-commercial/supportai:3b6b08bf3c5a (image sha256:96593e98bd99), replacing 278bbddf1a8d-pg411 in /opt/support-ai-live/app/live.yml. FKB2 recreated at 20:06:32 UTC and FKB1 at 20:07:12 UTC, each healthy before the next. The previous overlays remain as live.yml.bak-20261203T20061*Z-278bbddf1a8d for rollback.
 - On the FKB2 primary, probe updates fell from 13 in 61 s (one every ~4.7 s) to 7 in 120 s (one every ~17 s); every update is HOT. Twenty public /api/ready requests returned 200, and neither server logged a restart, warning or error after the switch.
+
+## Single-FKB continuity: Redis failover and unsent actions, 3 December 2026
+
+- FKB2 (then the PostgreSQL and Redis primary) went dark at about 22:36 UTC. Patroni and Redis Sentinel promoted FKB1, but the Support-AI API kept open sockets to the dead Redis address. /api/ready and /api/health returned 503 from about 22:37 until the FKB1 API container was recreated at 22:55 UTC. The outage log is /root/support-ai-outage-20261203-2237.log on FKB1.
+- The kernel keepalive on those sockets was still the two-hour default inside the container's network namespace. Every Redis connection now uses a 20-second socketTimeout, so a silent connection is replaced. redis-stall.test.ts reproduces the failure: it timed out before the change and recovers in 27 seconds after it. Idle connections stay open.
+- A confirmed action that cannot reach the standby within 5 seconds used to stay in "executing", which blocked the conversation although nothing had been sent. It now returns to pending_confirmation and answers 503 ACTION_STANDBY_UNAVAILABLE, so the same confirmation can be repeated.
+- Tests: 340 passed, 13 skipped. The three action tests that need PostgreSQL passed on a disposable database. Not deployed yet.

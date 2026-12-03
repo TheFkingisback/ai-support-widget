@@ -12,11 +12,16 @@ export function bullNamespace() {
   return name ? { prefix: name + ':bull' } : {};
 }
 
+// A primary that vanishes sends no reset, so its sockets stay open and silent for up to two hours.
+// BullMQ's blocking reads return within 10 seconds; a longer silence means the connection is dead.
+const SILENT_SOCKET_MS = 20_000;
+
 // Sentinel addresses and the advertised Redis addresses must be reachable on the same private mesh.
 export function redisOptions(redisUrl: string): RedisOptions {
   const url = new URL(redisUrl);
   const options: RedisOptions = {
     host: url.hostname, port: Number(url.port) || 6379, db: Number(url.pathname.slice(1)) || 0,
+    socketTimeout: SILENT_SOCKET_MS,
     ...(url.username && {username: decodeURIComponent(url.username)}),
     ...(url.password && {password: decodeURIComponent(url.password)}),
     ...(url.protocol === 'rediss:' && {tls: {}}),
