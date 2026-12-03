@@ -575,4 +575,7 @@
 
 - Infra reported about 20.9k writes and sequential scans on the one-row support_origin_probe table in roughly two days. /api/ready wrote on almost every call because the 10-second Docker healthcheck outlasted the 5-second success cache.
 - A healthy result is now reused for READY_CACHE_SECONDS (default 30, allowed 1-60); a failure is still retried after one second. The probe still commits on the primary with the synchronous-standby check, so a read-only or unacknowledged writer still leaves the pool, now within the cache window plus the monitor interval.
-- Tests: 336 passed and 15 skipped across 51 files (5 files skipped without disposable PostgreSQL/Redis). Takes effect on the FKBs with the next server release.
+- Tests: 336 passed and 15 skipped across 51 files (5 files skipped without disposable PostgreSQL/Redis).
+- Production still runs REQUIRE_SYNC_STANDBY=0 on the shared Patroni writer, so the probe proves a commit on the primary but not a synchronous standby acknowledgement.
+- Deployed revision 3b6b08bf3c5a as sentinel-commercial/supportai:3b6b08bf3c5a (image sha256:96593e98bd99), replacing 278bbddf1a8d-pg411 in /opt/support-ai-live/app/live.yml. FKB2 recreated at 20:06:32 UTC and FKB1 at 20:07:12 UTC, each healthy before the next. The previous overlays remain as live.yml.bak-20261203T20061*Z-278bbddf1a8d for rollback.
+- On the FKB2 primary, probe updates fell from 13 in 61 s (one every ~4.7 s) to 7 in 120 s (one every ~17 s); every update is HOT. Twenty public /api/ready requests returned 200, and neither server logged a restart, warning or error after the switch.
