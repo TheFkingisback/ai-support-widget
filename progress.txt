@@ -587,3 +587,10 @@
 - A confirmed action used to be refused, and its conversation blocked, whenever one FKB was down. By product decision availability comes first: the action waits up to 5 seconds for a copy on the other data node, then goes ahead if the current writer still holds its claim. The accepted risk is a repeated email if the remaining node is also lost; payment keys are derived from the proposal.
 - Tests: 343 passed, 10 skipped, with disposable PostgreSQL and Redis.
 - Deployed revision 76a20840759b as sentinel-commercial/supportai:76a20840759b, replacing 3b6b08bf3c5a. FKB2 was recreated at 23:23 UTC and FKB1 at 23:28 UTC, each healthy before the next. The previous overlays remain as live.yml.bak-20261203T232*Z-3b6b08bf3c5a for rollback.
+
+## Support-AI security update, 18 December 2026
+
+- Order 20261218-221121-supportai covers the API and web images. Dockerfile.server and Dockerfile.web now use Node 24.24.0 on Alpine 3.24, upgrade Alpine packages and remove npm and Yarn from runtime stages.
+- Updated minimatch to 11.0.18 and its matcher dependency in package-lock.json. The lock already included cross-spawn 7.1.2 and brace-expansion 5.0.13.
+- scripts/test-server.mjs applies migration 012 to the disposable database and passes its URL to the durable turn recovery test.
+- All 433 tests passed with no skips (353 server, 40 web, 38 widget, 2 integration examples). Production builds, type checks, npm audit, locale and asset verification passed.

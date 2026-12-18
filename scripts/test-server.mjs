@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -28,10 +29,13 @@ try {
     if (i >= 60) throw new Error('Local database readiness timed out');
     await sleep(500);
   }
+  const migration = new URL('../server/src/migrations/012-durable-turns.sql', import.meta.url);
+  execFileSync('docker', ['exec', '-i', pg.id, 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'aiwidget_dev'],
+    { input: readFileSync(migration) });
   const url = `postgres://postgres:${password}@127.0.0.1:${pg.port}/aiwidget_dev`;
   const redisUrl = `redis://127.0.0.1:${redis.port}`;
   const env = { ...process.env, DATABASE_URL: url, REDIS_URL: redisUrl, ACTION_TEST_DATABASE_URL: url,
-    WORKSPACE_TEST_DATABASE_URL: url, TURN_TEST_REDIS_URL: redisUrl };
+    WORKSPACE_TEST_DATABASE_URL: url, TURN_TEST_DATABASE_URL: url, TURN_TEST_REDIS_URL: redisUrl };
   const manifest = require.resolve('vitest/package.json');
   const vitest = resolve(dirname(manifest), require(manifest).bin.vitest);
   const result = spawnSync(process.execPath, [vitest, 'run', '--maxWorkers=2', ...process.argv.slice(2)],
