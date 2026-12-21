@@ -20,6 +20,20 @@ http {
         server web:3000;
     }
 
+    # Keep Next.js and Helmet values. Empty add_header values are omitted.
+    map "$upstream_http_x_frame_options:$uri" $frame_fallback {
+        default "";
+        ~*^:/(admin|developers)(/|$) SAMEORIGIN;
+    }
+    map $upstream_http_x_content_type_options $type_fallback {
+        default "";
+        "" nosniff;
+    }
+    map $upstream_http_x_xss_protection $xss_fallback {
+        default "";
+        "" "1; mode=block";
+    }
+
     # HTTP → HTTPS redirect
     server {
         listen 80;
@@ -39,9 +53,9 @@ http {
         ssl_prefer_server_ciphers on;
 
         # Security headers
-        add_header X-Frame-Options SAMEORIGIN;
-        add_header X-Content-Type-Options nosniff;
-        add_header X-XSS-Protection "1; mode=block";
+        add_header X-Frame-Options $frame_fallback always;
+        add_header X-Content-Type-Options $type_fallback always;
+        add_header X-XSS-Protection $xss_fallback always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
         # API routes → server backend
