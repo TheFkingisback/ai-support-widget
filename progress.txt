@@ -594,3 +594,9 @@
 - Updated minimatch to 11.0.18 and its matcher dependency in package-lock.json. The lock already included cross-spawn 7.1.2 and brace-expansion 5.0.13.
 - scripts/test-server.mjs applies migration 012 to the disposable database and passes its URL to the durable turn recovery test.
 - All 433 tests passed with no skips (353 server, 40 web, 38 widget, 2 integration examples). Production builds, type checks, npm audit, locale and asset verification passed.
+
+## Support-AI security update, 23 December 2026
+
+- Updated Hono from 4.13.21 to 4.13.26 in package-lock.json for order sec-supportai-1797984607-5e1fa74b. The MCP SDK resolves a single copy in the server workspace.
+- All 450 tests passed without skips (353 server, 57 web, 38 widget, 2 integration examples). Production builds, type checks, npm audit, locale and asset checks passed.
+- Verified Hono 4.13.26 and non-root execution in the server image. The container passed its health check and returned HTTP 200 from /api/ready with disposable PostgreSQL and Redis.
