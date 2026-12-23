@@ -600,3 +600,11 @@
 - Updated Hono from 4.13.21 to 4.13.26 in package-lock.json for order sec-supportai-1797984607-5e1fa74b. The MCP SDK resolves a single copy in the server workspace.
 - All 450 tests passed without skips (353 server, 57 web, 38 widget, 2 integration examples). Production builds, type checks, npm audit, locale and asset checks passed.
 - Verified Hono 4.13.26 and non-root execution in the server image. The container passed its health check and returned HTTP 200 from /api/ready with disposable PostgreSQL and Redis.
+
+## Support-AI web headers, 23 December 2026
+
+- Updated web/next.config.js, nginx/nginx.conf.template and web/src/security-headers.test.ts for council-supportai-a5290870. Signup and workspace share the admin and developer protections. Nginx fills missing headers only for matching HTML responses.
+- Updated web/src/app/layout.tsx and globals.css to load web/src/app/fonts/InterVariable.woff2 with next/font/local. The license ships at web/public/fonts/Inter-OFL.txt.
+- All 463 tests passed without skips (353 server, 70 web, 38 widget, 2 integration examples). Builds, type checks, locale and asset verification passed.
+- Tested signup, workspace confirmation and sandbox, admin login, developers, demo chat and external SDK loading in Chromium with disposable data and simulated mail. Repeated with the final images behind local TLS and checked the served font bytes. The default, script and style source rules remain in report-only while hydration and widget styles need inline content.
+- The original report URLs were unavailable. Individual alerts remain open for correlation.

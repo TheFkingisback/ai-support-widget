@@ -21,9 +21,21 @@ http {
     }
 
     # Keep Next.js and Helmet values. Empty add_header values are omitted.
-    map "$upstream_http_x_frame_options:$uri" $frame_fallback {
+    map "$uri:$upstream_http_content_type" $protected_html {
+        default 0;
+        "~*^/(admin|developers|signup|workspace)(/[^:]*)?:text/html(;|$)" 1;
+    }
+    map "$protected_html:$upstream_http_x_frame_options" $frame_fallback {
         default "";
-        ~*^:/(admin|developers)(/|$) SAMEORIGIN;
+        "1:" SAMEORIGIN;
+    }
+    map "$protected_html:$upstream_http_content_security_policy" $csp_fallback {
+        default "";
+        "1:" "frame-ancestors 'self'";
+    }
+    map "$protected_html:$upstream_http_permissions_policy" $permissions_fallback {
+        default "";
+        "1:" "usb=(), serial=(), hid=()";
     }
     map $upstream_http_x_content_type_options $type_fallback {
         default "";
@@ -54,6 +66,8 @@ http {
 
         # Security headers
         add_header X-Frame-Options $frame_fallback always;
+        add_header Content-Security-Policy $csp_fallback always;
+        add_header Permissions-Policy $permissions_fallback always;
         add_header X-Content-Type-Options $type_fallback always;
         add_header X-XSS-Protection $xss_fallback always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
