@@ -23,19 +23,23 @@ http {
     # Keep Next.js and Helmet values. Empty add_header values are omitted.
     map "$uri:$upstream_http_content_type" $protected_html {
         default 0;
-        "~*^/(admin|developers|signup|workspace)(/[^:]*)?:text/html(;|$)" 1;
+        "~*^/(admin|developers|signup|workspace)(/[^:]*)?:text/html(;|$)" internal;
+        "~*^/(trust|demo|starter/index[.]html|integration-v4/[a-z-]+/INICIAR[.]html)?:text/html(;|$)" public;
     }
     map "$protected_html:$upstream_http_x_frame_options" $frame_fallback {
         default "";
-        "1:" SAMEORIGIN;
+        "internal:" SAMEORIGIN;
+        "public:" SAMEORIGIN;
     }
     map "$protected_html:$upstream_http_content_security_policy" $csp_fallback {
         default "";
-        "1:" "frame-ancestors 'self'";
+        "internal:" "frame-ancestors 'self'; form-action 'self'";
+        "public:" "frame-ancestors 'self'";
     }
     map "$protected_html:$upstream_http_permissions_policy" $permissions_fallback {
         default "";
-        "1:" "usb=(), serial=(), hid=()";
+        "internal:" "usb=(), serial=(), hid=()";
+        "public:" "usb=(), serial=(), hid=()";
     }
     map $upstream_http_x_content_type_options $type_fallback {
         default "";

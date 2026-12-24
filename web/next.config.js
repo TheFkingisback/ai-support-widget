@@ -1,8 +1,10 @@
 const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 const apiOrigin = apiUrl && /^https?:\/\//i.test(apiUrl) ? new URL(apiUrl).origin : '';
 
-const enforced = [
-  "frame-ancestors 'self'",
+const framing = "frame-ancestors 'self'";
+const internal = [
+  framing,
+  "form-action 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "font-src 'self'",
@@ -11,14 +13,32 @@ const enforced = [
   "script-src-attr 'none'",
 ].join('; ');
 
-// Keep the default fallback and inline exceptions in observation while
-// App Router hydration and the sandbox widget rely on inline scripts/styles.
-const reportOnly = [
-  enforced,
+// App Router hydration needs per-request nonces before enforcing these rules.
+// The sandbox widget also injects styles at runtime.
+const observation = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-].join('; ');
+];
+
+// All localized manuals share these inline elements. Trial their hashes only
+// in report-only, keeping the script/style fallbacks for older browsers.
+const manualElements = [
+  "script-src-elem 'self' 'sha256-dx4AdBpdLosLYruk4QyzbXr/+c071FIHaZYeGhcCwVQ='",
+  "style-src-elem 'self' 'sha256-6sQBezZJ8/hgEtTn2ji4aN/FDYRYaws4sjjZWArvlbQ='",
+];
+
+function documentHeaders(source, policy, elements = []) {
+  return {
+    source,
+    headers: [
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Content-Security-Policy', value: policy },
+      { key: 'Content-Security-Policy-Report-Only', value: [policy, ...observation, ...elements].join('; ') },
+      { key: 'Permissions-Policy', value: 'usb=(), serial=(), hid=()' },
+    ],
+  };
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -26,15 +46,13 @@ const nextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: require('node:path').join(__dirname, '..'),
   async headers() {
-    return ['/admin/:path*', '/developers/:path*', '/signup/:path*', '/workspace/:path*'].map(source => ({
-      source,
-      headers: [
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-        { key: 'Content-Security-Policy', value: enforced },
-        { key: 'Content-Security-Policy-Report-Only', value: reportOnly },
-        { key: 'Permissions-Policy', value: 'usb=(), serial=(), hid=()' },
-      ],
-    }));
+    const internalPages = ['/admin/:path*', '/developers/:path*', '/signup/:path*', '/workspace/:path*'];
+    const publicPages = ['/', '/trust', '/demo', '/starter/index.html'];
+    return [
+      ...internalPages.map(source => documentHeaders(source, internal)),
+      ...publicPages.map(source => documentHeaders(source, framing)),
+      documentHeaders('/integration-v4/:locale/INICIAR.html', framing, manualElements),
+    ];
   },
   async redirects() {
     return [{ source: '/devcenter', destination: '/developers', permanent: false }, { source: '/docs', destination: '/developers', permanent: false }];

@@ -608,3 +608,10 @@
 - All 463 tests passed without skips (353 server, 70 web, 38 widget, 2 integration examples). Builds, type checks, locale and asset verification passed.
 - Tested signup, workspace confirmation and sandbox, admin login, developers, demo chat and external SDK loading in Chromium with disposable data and simulated mail. Repeated with the final images behind local TLS and checked the served font bytes. The default, script and style source rules remain in report-only while hydration and widget styles need inline content.
 - The original report URLs were unavailable. Individual alerts remain open for correlation.
+
+## Support-AI web headers, 24 December 2026
+
+- Updated web/next.config.js, nginx/nginx.conf.template and web/src/security-headers.test.ts for council-supportai-75679fa7. No new files. Admin and workspace forms prevent native submission and use API clients. Internal HTML now limits form actions to the same origin.
+- Confirmed missing document headers on the previous image for home, trust, demo, the embedded starter and the localized manual. These documents allow same-origin framing. The unlocalized manual URL redirects to a locale.
+- All 493 tests passed without skips (353 server, 100 web, 38 widget, 2 integration examples). Local builds, type checks, locale and asset checks passed.
+- The 24 manuals share identical inline script and style blocks. Their element hashes are in report-only. Keep the inline fallbacks until per-request nonces and widget styles are validated. The original 34 alerts lack individual response details.
