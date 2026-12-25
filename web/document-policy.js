@@ -12,4 +12,20 @@ const internal = [
   "script-src-attr 'none'",
 ].join('; ');
 
-module.exports = { baseline, internal };
+const defaults = "default-src 'self'";
+
+// The starter uses the SDK's fixed light theme, verified against getStyles.
+const starter = [
+  baseline, defaults, "script-src 'self'",
+  "style-src 'self' 'sha256-EFXOI2VMk3BESOFSKObvO80JDTYHXqoCsaUAdmYSQSs='",
+].join('; ');
+
+// All translations share the same controls, stylesheet and print handler.
+const manual = [
+  baseline, defaults,
+  "script-src-elem 'self' 'sha256-dx4AdBpdLosLYruk4QyzbXr/+c071FIHaZYeGhcCwVQ='",
+  "style-src-elem 'self' 'sha256-6sQBezZJ8/hgEtTn2ji4aN/FDYRYaws4sjjZWArvlbQ='",
+  "script-src-attr 'unsafe-hashes' 'sha256-MguIPR6qNR8D3B+eAlK+bIRTZe8t3wkOY4B/56Me9FU='",
+].join('; ');
+
+module.exports = { baseline, internal, defaults, starter, manual };

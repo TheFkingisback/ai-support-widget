@@ -216,8 +216,8 @@
   "28d7194d695f": "mtoa huduma anathibitisha tokeni ya ufikiaji ya muda mfupi kwa rasilimali hii na mada",
   "874153339dd5": "Weka kwenye seva yako ya programu. Callback mbili lazima zitumie data iliyothibitishwa ya programu yako.",
   "508a3ec6261e": "Sampuli hii inaendeshwa kwenye dirisha lake yenyewe. Ni maombi yake bandia tu yanayokatizwa.",
-  "9148654ce9c4": "**SDK 0.3.2 · Mwongozo wa backend, frontend na uendeshaji**",
-  "2fea29eac7ca": "Frontend na SDK 0.3.2",
-  "41e75c3a945f": "Mkataba v4 na SDK 0.3.2",
-  "12bf690ab20a": "`server.mjs` inatoa sampuli kwenye kompyuta yako. `starter/sample.js` inaendeshwa kwenye kivinjari na kujibu kwa vifaa vya ndani. `widget.v0.3.2.js` ni toleo lililobandikwa la wijeti. Linganisha SHA-256 yake na `widget.manifest.json`."
+  "8d2645a49af7": "**SDK 0.3.3 · Mwongozo wa backend, frontend na uendeshaji**",
+  "ce5d6ce3a89e": "Frontend na SDK 0.3.3",
+  "379538e4c33d": "Mkataba v4 na SDK 0.3.3",
+  "39e4dd34720a": "`server.mjs` inatoa sampuli kwenye kompyuta yako. `starter/sample.js` inaendeshwa kwenye kivinjari na kujibu kwa vifaa vya ndani. `widget.v0.3.3.js` ni toleo lililobandikwa la wijeti. Linganisha SHA-256 yake na `widget.manifest.json`."
 }

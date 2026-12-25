@@ -622,3 +622,10 @@
 - Added scripts/verify-document-headers.mjs to scripts/verify-release.sh. Next copies proxy response headers into the rendering request and reads the first script-src prefix. Send the same enforced nonce in both directions and put script-src before script-src-attr.
 - All 501 tests passed without skips (359 server, 102 web, 38 widget, 2 integration examples). Builds, type checks, npm audit, locales, assets, 24 rendered routes and 24 manual hashes passed.
 - Validated report-only then blocking policies in Chromium with disposable data and simulated email. Rechecked final non-root images behind local TLS, including login, confirmation, sandbox, demo iframe, cross-origin widget and Swagger. Admin styles remain report-only and workspace styles allow the dynamic SDK.
+
+## Support-AI CSP and SDK 0.3.3, 25 December 2026
+
+- Order council-supportai-1a61f4ee. Updated web/document-policy.js, web/next.config.js and web/src/lib/page-policy.ts. Enforced same-origin defaults on the tested pages. Admin chart styles and default sources remain in Report-Only. The starter uses same-origin scripts and the light stylesheet hash. Manuals retain both element hashes and allow the print handler by hash.
+- Added widget/src/widget-host.ts and web/src/components/workspace-console.test.tsx. Updated the SDK types, widget and workspace console to use an optional styleNonce from the live document. Published SDK 0.3.3, refreshed the developer references and rebuilt the 24 localized kits and starters. Previous pinned SDK bytes remain unchanged.
+- Expanded security-headers.test.ts, widget.test.ts and scripts/verify-document-headers.mjs. All 510 tests passed (359 server, 109 web, 40 widget, 2 examples). Build, type checks, npm audit, locales and asset checks passed.
+- Chromium verified both CSP modes with isolated services and simulated email. Confirmed computed styles in the sandbox, iframe and external embeds with and without a nonce. The final non-root images passed HTTPS browser checks, 24 rendered routes and 24 manual hash checks.

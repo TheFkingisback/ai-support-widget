@@ -1,23 +1,14 @@
 import { sessionIdentity } from './session-identity.js';
 import { pendingTurns } from './pending-turn.js';
-import { widgetCopy } from './copy.js';
-import type { WidgetConfig } from './types.js';
-import { getStyles } from './styles.js';
+import { createWidgetHost } from './widget-host.js';
+import type { WidgetConfig, WidgetInstance } from './types.js';
 import { createApiClient, type ApiClient } from './api.js';
 import { createChatPanel, type ChatPanel } from './chat.js';
 import { saveCaseId, loadCaseId, clearCaseId } from './persistence.js';
-import { defaultLocale, localeInfo, matchLocale } from '@ai-support/shared/locales';
+import { localeInfo } from '@ai-support/shared/locales';
 import { messagesFor } from '@ai-support/shared/messages';
 
-export interface WidgetInstance {
-  open(): Promise<void>;
-  close(): void;
-  destroy(): void;
-  /** Proactively push a fresh JWT into the widget (avoids 401 round-trip). */
-  updateJwt(newJwt: string): void;
-  /** Applies to the next case; existing conversation snapshots remain unchanged. */
-  updateContext(context: Record<string, unknown>): void;
-}
+export type { WidgetInstance } from './types.js';
 
 export class AISupportWidget {
   private static instance: WidgetInstance | null = null;
@@ -28,15 +19,8 @@ export class AISupportWidget {
   }
 
   static init(config: WidgetConfig): WidgetInstance {
-    if (AISupportWidget.instance) {
-      AISupportWidget.instance.destroy();
-    }
+    AISupportWidget.instance?.destroy();
 
-    const theme = config.theme ?? 'light';
-    const position = config.position ?? 'bottom-right';
-    const locale = matchLocale(config.locale) ?? matchLocale(document.documentElement.lang)
-      ?? navigator.languages?.map(matchLocale).find(Boolean) ?? defaultLocale;
-    const copy = widgetCopy(locale);
     let handoffUrl: string | undefined;
     try {
       if (config.handoffUrl) {
@@ -54,23 +38,8 @@ export class AISupportWidget {
     try { localStorage.removeItem(`ai_support_${tenantKey}_caseId`); } catch { /* unavailable */ }
     const clearStored = () => { if (identity) clearCaseId(identity); };
     const saveStored = (id: string) => { if (!disposed && identity) saveCaseId(identity, id); };
-    const isLeft = position === 'bottom-left';
+    const { host, shadow, fab, locale, copy, position } = createWidgetHost(config);
 
-    // Create host element and shadow DOM
-    const host = document.createElement('div');
-    host.id = 'ai-support-widget';
-    host.lang = locale;
-    host.dir = localeInfo(locale).dir;
-    document.body.appendChild(host);
-
-    const shadow = host.attachShadow({ mode: 'open' });
-
-    // Inject styles
-    const styleEl = document.createElement('style');
-    styleEl.textContent = getStyles(theme, config.brandColor);
-    shadow.appendChild(styleEl);
-
-    // Create API client
     let jwt = config.jwt;
     const apiClient: ApiClient = createApiClient({
       apiUrl: config.apiUrl,
@@ -86,25 +55,14 @@ export class AISupportWidget {
         : undefined,
     });
 
-    // Create floating action button
-    const fab = document.createElement('button');
-    fab.className = `ai-widget-fab${isLeft ? ' left' : ''}`;
-    fab.textContent = '\u{1F4AC}';
-    fab.setAttribute('aria-label', copy.open);
-    fab.setAttribute('aria-expanded', 'false');
-    fab.setAttribute('aria-haspopup', 'dialog');
-    shadow.appendChild(fab);
-
     let chatPanel: ChatPanel | null = null;
     let panelVisible = false;
 
     function handleCaseClosed(): void {
       pending?.clear();
       clearStored();
-      if (chatPanel) {
-        chatPanel.destroy();
-        chatPanel = null;
-      }
+      chatPanel?.destroy();
+      chatPanel = null;
       panelVisible = false;
       fab.setAttribute('aria-expanded', 'false');
       fab.setAttribute('aria-label', copy.open);
@@ -132,7 +90,6 @@ export class AISupportWidget {
       }
       if (chatPanel) return;
 
-      // Try to restore a previous session from localStorage
       const storedCaseId = pending?.read()?.expectedCaseId ?? (identity ? loadCaseId(identity) : null);
       if (storedCaseId) {
         try {
@@ -181,9 +138,7 @@ export class AISupportWidget {
     }
 
     function minimize(): void {
-      if (chatPanel) {
-        chatPanel.hide();
-      }
+      chatPanel?.hide();
       panelVisible = false;
       fab.setAttribute('aria-expanded', 'false');
       fab.setAttribute('aria-label', copy.open);
@@ -192,10 +147,8 @@ export class AISupportWidget {
 
     function close(): void {
       generation++;
-      if (chatPanel) {
-        chatPanel.destroy();
-        chatPanel = null;
-      }
+      chatPanel?.destroy();
+      chatPanel = null;
       panelVisible = false;
       fab.setAttribute('aria-expanded', 'false');
       fab.setAttribute('aria-label', copy.open);
@@ -214,11 +167,8 @@ export class AISupportWidget {
     }
 
     fab.addEventListener('click', () => {
-      if (panelVisible) {
-        minimize();
-      } else {
-        void open().catch(() => { fab.setAttribute('aria-label', copy.unavailable); });
-      }
+      if (panelVisible) minimize();
+      else void open().catch(() => { fab.setAttribute('aria-label', copy.unavailable); });
     });
 
     function updateJwt(newJwt: string): void {

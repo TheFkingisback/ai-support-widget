@@ -5,8 +5,9 @@ import { locales } from '@ai-support/shared/locales';
 import { config, proxy } from './proxy';
 import { NextRequest } from 'next/server';
 import { unstable_doesMiddlewareMatch, unstable_getResponseFromNextConfig } from 'next/experimental/testing/server';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import nextConfig from '../next.config.js';
+import manifest from '../public/widget.manifest.json';
 
 async function headersFor(path: string) {
   const response = await unstable_getResponseFromNextConfig({
@@ -43,7 +44,7 @@ const baseline = "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
 const publicPages = ['/', '/trust', '/demo?lang=pt-BR'];
 const internalPages = [
   '/admin', '/admin/tenants/example/cases', '/admin/sessions/example.id', '/developers', '/developers/downloads',
-  '/signup', '/signup/confirm', '/workspace', '/workspace/settings/team', '/workspace?lang=pt-BR',
+  '/developers/preview', '/signup', '/signup/confirm', '/workspace', '/workspace/settings/team', '/workspace?lang=pt-BR',
 ];
 
 it.each([...internalPages, ...publicPages])('sets a unique rendering policy on %s', async path => {
@@ -67,14 +68,30 @@ it.each([...internalPages, ...publicPages])('sets a unique rendering policy on %
   const observed = headers.get('Content-Security-Policy-Report-Only');
   const nonce = observed?.match(/script-src 'self' ('nonce-[A-Za-z0-9+/]{24}')/)?.[1];
   expect(nonce).toBeDefined();
-  const styleSource = path.startsWith('/workspace') ? "'unsafe-inline'" : nonce;
   const enforced = [`script-src 'self' ${nonce}`, ...directives];
-  if (!path.startsWith('/admin')) enforced.push(`style-src 'self' ${styleSource}`);
+  if (!path.startsWith('/admin')) enforced.push(`style-src 'self' ${nonce}`);
+  const pathname = path.split('?')[0];
+  if (['/', '/trust', '/demo', '/signup', '/workspace', '/developers', '/developers/downloads'].includes(pathname)) {
+    enforced.push("default-src 'self'");
+  }
   expect(headers.get('Content-Security-Policy')?.split('; ')).toEqual(enforced);
   expect(observed?.split('; ')).toEqual([
-    `script-src 'self' ${nonce}`, `style-src 'self' ${styleSource}`, "default-src 'self'", ...directives,
+    `script-src 'self' ${nonce}`, `style-src 'self' ${nonce}`, "default-src 'self'", ...directives,
   ]);
   expect((await headersFor(path)).get('Content-Security-Policy-Report-Only')).not.toContain(nonce);
+});
+
+it('keeps style and default restrictions in observation for development tooling', async () => {
+  vi.stubEnv('NODE_ENV', 'development');
+  try {
+    const headers = await headersFor('/workspace');
+    const enforced = headers.get('Content-Security-Policy');
+    expect(enforced).toContain("'unsafe-eval'");
+    expect(enforced).not.toMatch(/style-src|default-src/);
+    expect(headers.get('Content-Security-Policy-Report-Only')).toContain("default-src 'self'");
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 it('uses the generated policy for Next rendering, retaining the selected locale', () => {
@@ -88,13 +105,21 @@ it('uses the generated policy for Next rendering, retaining the selected locale'
   expect(response.headers.get('x-middleware-request-x-support-locale')).toBe('pt-BR');
 });
 
-it('allows the starter iframe and the widget styles', async () => {
+it('allows the two local starter scripts and the exact SDK stylesheet in the demo iframe', async () => {
   const headers = await headersFor('/starter/index.html?lang=pt-BR');
   expect(headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
-  expect(headers.get('Content-Security-Policy')).toBe(baseline);
   expect(headers.get('Permissions-Policy')).toBe('usb=(), serial=(), hid=()');
   expect(headers.has('Cross-Origin-Opener-Policy')).toBe(false);
-  expect(headers.get('Content-Security-Policy-Report-Only')).toContain("style-src 'self' 'unsafe-inline'");
+  const html = readFileSync(new URL('../public/starter/index.html', import.meta.url), 'utf8');
+  expect(html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi)).toEqual([
+    `<script defer src="/${manifest.file}"></script>`, '<script defer src="/starter/sample.js"></script>',
+  ]);
+  expect(html).not.toMatch(/\son\w+=/i);
+  for (const name of ['Content-Security-Policy', 'Content-Security-Policy-Report-Only']) {
+    const directives = headers.get(name)?.split('; ');
+    expect(directives).toEqual([...baseline.split('; '), "default-src 'self'", "script-src 'self'",
+      expect.stringMatching(/^style-src 'self' 'sha256-[A-Za-z0-9+/]{43}='$/)]);
+  }
 });
 
 it.each(Object.keys(locales))('enforces exact inline element hashes for the %s manual', async locale => {
@@ -113,9 +138,23 @@ it.each(Object.keys(locales))('enforces exact inline element hashes for the %s m
     const hash = createHash('sha256').update(content).digest('base64');
     expect(enforced).toContain(`${tag}-src-elem 'self' 'sha256-${hash}'`);
     expect(observed).toContain(`${tag}-src-elem 'self' 'sha256-${hash}'`);
-    expect(observed).toContain(`${tag}-src 'self' 'unsafe-inline'`);
   }
-  expect(observed).toContain("default-src 'self'");
+  const handlers = [...html.matchAll(/\son\w+="([^"]+)"/gi)].map(match => match[1]);
+  expect(handlers).toEqual(['window.print()']);
+  const printHash = createHash('sha256').update(handlers[0]).digest('base64');
+  for (const policy of [enforced, observed]) {
+    expect(policy).toContain(`script-src-attr 'unsafe-hashes' 'sha256-${printHash}'`);
+    expect(policy).toContain("default-src 'self'");
+    expect(policy?.join('; ')).not.toContain("'unsafe-inline'");
+  }
+});
+
+it.each([manifest.file, 'widget.js', 'widget.bundle.js'])('serves the released SDK at %s for external sites', async file => {
+  const headers = await headersFor('/' + file);
+  expect(headers.has('Cross-Origin-Resource-Policy')).toBe(false);
+  expect(headers.has('Content-Security-Policy')).toBe(false);
+  const bundle = readFileSync(new URL('../public/' + file, import.meta.url));
+  expect(createHash('sha256').update(bundle).digest('hex')).toBe(manifest.sha256);
 });
 
 it('defines each document header once, even before Next.js merges matching rules', async () => {
@@ -137,7 +176,7 @@ it('defines each document header once, even before Next.js merges matching rules
 });
 
 it.each([
-  '/widget.js', '/widget.bundle.js', '/widget.v0.3.2.js',
+  `/${manifest.file}`, '/widget.js', '/widget.bundle.js', '/widget.v0.3.2.js',
   '/downloads/ai-support-starter.zip', '/integration-v4/INICIAR.html', '/_next/static/app.js',
   '/api/ready', '/api/workspace', '/api/admin/login', '/administrator', '/developers-extra',
   '/signup-extra', '/workspaces', '/trust.json', '/starter/sample.js', '/fonts/Inter-OFL.txt',

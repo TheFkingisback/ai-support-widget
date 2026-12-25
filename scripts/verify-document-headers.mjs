@@ -40,6 +40,12 @@ try {
     assert.ok(nonce && !seen.has(nonce), `Missing or reused nonce on ${path}`);
     const enforced = response.headers.get('content-security-policy');
     assert.ok(enforced?.includes(`script-src 'self' 'nonce-${nonce}'`), path);
+    assert.ok(policy.includes("default-src 'self'"), path);
+    assert.equal(enforced.includes("default-src 'self'"), !path.startsWith('/admin/'), path);
+    if (path === '/workspace') {
+      assert.ok(enforced.includes(`style-src 'self' 'nonce-${nonce}'`));
+      assert.ok(!enforced.includes("'unsafe-inline'"));
+    }
     seen.add(nonce);
     const html = await response.text();
     const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter(([, attrs]) => !/\ssrc=/.test(attrs));

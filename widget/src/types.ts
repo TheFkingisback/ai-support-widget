@@ -12,6 +12,8 @@ export interface WidgetConfig {
   onOpen?: () => Promise<void> | void;
   /** Brand color override for primary theme color (hex). */
   brandColor?: string;
+  /** Optional style-src nonce issued for the embedding document. */
+  styleNonce?: string;
   handoffUrl?: string;
 }
 
@@ -60,4 +62,14 @@ export interface ApiError {
   message: string;
   field?: string;
   requestId?: string;
+}
+
+export interface WidgetInstance {
+  open(): Promise<void>;
+  close(): void;
+  destroy(): void;
+  /** Proactively push a fresh JWT into the widget (avoids 401 round-trip). */
+  updateJwt(newJwt: string): void;
+  /** Applies to the next case; existing conversation snapshots remain unchanged. */
+  updateContext(context: Record<string, unknown>): void;
 }

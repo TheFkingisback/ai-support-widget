@@ -1,16 +1,16 @@
 {
-  "sdkVersion": "0.3.2",
+  "sdkVersion": "0.3.3",
   "locale": "es",
   "archives": {
     "kit": {
-      "file": "ai-support-integration-v4-sdk-0.3.2.zip",
-      "bytes": 71569,
-      "sha256": "b76ad380d99cbf87c9bbff0529bef39d42802ca59b69207bc5be2c61c0408ed1"
+      "file": "ai-support-integration-v4-sdk-0.3.3.zip",
+      "bytes": 71719,
+      "sha256": "ce1e1adf467e043575956a4a7c82aa32bd5da8788c947a87e0cd5061d69a885f"
     },
     "starter": {
       "file": "ai-support-starter.zip",
-      "bytes": 47866,
-      "sha256": "3c05e0d78944b0b55a9c40469489ef05000d27720dd093e5149e0c20b116a0c9"
+      "bytes": 48011,
+      "sha256": "6e004c8f18d4dc879b0b41d258497ac9efda084fcbd1e28a3c8259007f3ff71d"
     }
   }
 }

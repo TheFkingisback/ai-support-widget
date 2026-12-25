@@ -1,12 +1,4 @@
-const { baseline } = require('./document-policy');
-
-// The starter injects widget styles. Manuals have identical inline elements
-// across locales, verified byte-for-byte by the header tests.
-const inlineFallback = "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'";
-const manualElements = [
-  "script-src-elem 'self' 'sha256-dx4AdBpdLosLYruk4QyzbXr/+c071FIHaZYeGhcCwVQ='",
-  "style-src-elem 'self' 'sha256-6sQBezZJ8/hgEtTn2ji4aN/FDYRYaws4sjjZWArvlbQ='",
-];
+const { starter, manual } = require('./document-policy');
 
 function documentHeaders(source, isolateOpener = false, staticPolicy) {
   const headers = [
@@ -17,7 +9,7 @@ function documentHeaders(source, isolateOpener = false, staticPolicy) {
   // The proxy owns both CSP headers for request-rendered pages.
   if (staticPolicy) headers.push(
     { key: 'Content-Security-Policy', value: staticPolicy },
-    { key: 'Content-Security-Policy-Report-Only', value: `${staticPolicy}; default-src 'self'; ${inlineFallback}` },
+    { key: 'Content-Security-Policy-Report-Only', value: staticPolicy },
   );
   return { source, headers };
 }
@@ -31,8 +23,8 @@ const nextConfig = {
     return [
       ...['/admin/:path*', '/signup/:path*', '/workspace/:path*', '/demo'].map(source => documentHeaders(source)),
       ...['/', '/trust', '/developers/:path*'].map(source => documentHeaders(source, true)),
-      documentHeaders('/starter/index.html', false, baseline),
-      documentHeaders('/integration-v4/:locale/INICIAR.html', true, [baseline, ...manualElements].join('; ')),
+      documentHeaders('/starter/index.html', false, starter),
+      documentHeaders('/integration-v4/:locale/INICIAR.html', true, manual),
     ];
   },
   async redirects() {

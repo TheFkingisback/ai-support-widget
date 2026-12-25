@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { AISupportWidget } from './widget.js';
 import type { WidgetConfig } from './types.js';
 
@@ -79,6 +79,25 @@ describe('Widget SDK', () => {
     for (const s of headStyles) {
       expect(s.textContent).not.toContain('--ai-support-primary');
     }
+  });
+
+  it('uses the embedding document style nonce only for the current instance', async () => {
+    const styleNonce = 'pTx5U7xB0e2RtO+FKU/ZCg==';
+    const instance = AISupportWidget.init(getConfig({ styleNonce, brandColor: '#abc' }));
+    await instance.open();
+    const style = getShadow().querySelector('style');
+    expect(style?.nonce).toBe(styleNonce);
+    expect(style?.textContent).toContain('--ai-support-primary: #abc;');
+    expect(getShadow().querySelector('.ai-widget-panel')).toBeTruthy();
+    AISupportWidget.init(getConfig());
+    expect(getShadow().querySelector('style')?.hasAttribute('nonce')).toBe(false);
+  });
+
+  it('ignores malformed nonces and limits custom colors to hex', () => {
+    AISupportWidget.init(getConfig({ styleNonce: 'two words', brandColor: 'invalid-color' }));
+    const style = getShadow().querySelector('style');
+    expect(style?.hasAttribute('nonce')).toBe(false);
+    expect(style?.textContent).toContain('--ai-support-primary: #2563eb;');
   });
 
   it('destroys widget and removes from DOM', () => {

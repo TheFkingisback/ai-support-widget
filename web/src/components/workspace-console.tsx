@@ -60,6 +60,8 @@ export function WorkspaceConsole() {
         const factory = await loadSandboxWidget(window as WidgetHost);
         const session = await workspaceApi.sandbox();
         widget.current = factory.init({ apiUrl: window.location.origin, tenantKey: session.tenantKey, jwt: session.jwt, locale,
+          // Client-side navigation keeps the original document's CSP and nonce.
+          styleNonce: document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce,
           onTokenRefresh: async () => (await workspaceApi.sandbox()).jwt,
           context: { userState: { userId: session.userId, tenantId: session.tenantKey, roles: ['member'], plan: 'standard', featuresEnabled: [],
             entities: [{ type: 'import', id: 'import_1042', status: 'failed', description: 'CSV validation stopped at row 42 due to a missing email.' }],
