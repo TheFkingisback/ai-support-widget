@@ -49,6 +49,7 @@ export async function buildApp(opts?: AppDeps): Promise<FastifyInstance> {
   });
 
   await app.register(helmet, {
+    crossOriginOpenerPolicy: false,
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
@@ -56,6 +57,15 @@ export async function buildApp(opts?: AppDeps): Promise<FastifyInstance> {
         styleSrc: ["'self'"],
       },
     },
+  });
+
+  // Helmet already supplies base-uri, form-action and frame-ancestors.
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (/^text\/html(?:\s*;|$)/i.test(String(reply.getHeader('content-type')))) {
+      reply.header('Permissions-Policy', 'usb=(), serial=(), hid=()');
+      if (request.routeOptions.url === '/api/docs') reply.header('Cross-Origin-Opener-Policy', 'same-origin');
+    }
+    return payload;
   });
 
   const allowedOrigins = env.CORS_ORIGINS
@@ -85,12 +95,10 @@ export async function buildApp(opts?: AppDeps): Promise<FastifyInstance> {
     verifyOrigin: workspace ? allowOrigin : undefined,
   });
 
-  // Request logging
   app.addHook('onRequest', async (request: FastifyRequest) => {
     log.info(`→ ${request.method} ${request.routeOptions.url ?? 'unmatched'}`, request.id as string);
   });
 
-  // Response logging
   app.addHook('onResponse', async (request: FastifyRequest, reply: FastifyReply) => {
     log.info(`← ${request.method} ${request.routeOptions.url ?? 'unmatched'} ${reply.statusCode}`, request.id as string, {
       statusCode: reply.statusCode,

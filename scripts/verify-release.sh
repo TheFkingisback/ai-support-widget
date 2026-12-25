@@ -13,3 +13,4 @@ node scripts/verify-locales.mjs
 npm run build --workspace @ai-support/widget
 python3 scripts/verify-assets.py
 npm run build --workspace @ai-support/web -- --webpack
+node scripts/verify-document-headers.mjs

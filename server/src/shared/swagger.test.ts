@@ -60,4 +60,33 @@ describe('Swagger API Docs', () => {
     // Health route should always be present
     expect(spec.paths['/api/health']).toBeDefined();
   });
+
+  it.each(['/api/docs', '/api/docs/'])('protects %s with one Helmet policy', async path => {
+    const initial = await app.inject(path);
+    const res = initial.headers.location ? await app.inject(initial.headers.location) : initial;
+    expect(res.headers['content-type']).toContain('text/html');
+    const policy = String(res.headers['content-security-policy']).split(/;\s*/);
+    for (const name of ['base-uri', 'form-action', 'frame-ancestors']) {
+      expect(policy.filter(rule => rule.startsWith(name))).toEqual([`${name} 'self'`]);
+    }
+    expect(res.headers['permissions-policy']).toBe('usb=(), serial=(), hid=()');
+    expect(res.headers['cross-origin-opener-policy']).toBe('same-origin');
+  });
+
+  it('keeps the Swagger OAuth popup connected to its opener', async () => {
+    const res = await app.inject('/api/docs/static/oauth2-redirect.html');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['permissions-policy']).toBe('usb=(), serial=(), hid=()');
+    expect(res.headers['cross-origin-opener-policy']).toBeUndefined();
+  });
+
+  it.each(['/api/docs/json', '/api/ready', '/api/docs/static/swagger-ui.css'])(
+    'keeps document-only additions off %s', async path => {
+      const res = await app.inject(path);
+      expect(res.statusCode).not.toBe(404);
+      expect(res.headers['permissions-policy']).toBeUndefined();
+      expect(res.headers['cross-origin-opener-policy']).toBeUndefined();
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+    },
+  );
 });

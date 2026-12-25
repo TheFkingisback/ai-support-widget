@@ -21,25 +21,25 @@ http {
     }
 
     # Keep Next.js and Helmet values. Empty add_header values are omitted.
-    map "$uri:$upstream_http_content_type" $protected_html {
+    map $upstream_http_content_type $protected_html {
         default 0;
-        "~*^/(admin|developers|signup|workspace)(/[^:]*)?:text/html(;|$)" internal;
-        "~*^/(trust|demo|starter/index[.]html|integration-v4/[a-z-]+/INICIAR[.]html)?:text/html(;|$)" public;
+        "~*^text/html(;|$)" 1;
     }
     map "$protected_html:$upstream_http_x_frame_options" $frame_fallback {
         default "";
-        "internal:" SAMEORIGIN;
-        "public:" SAMEORIGIN;
+        "1:" SAMEORIGIN;
     }
     map "$protected_html:$upstream_http_content_security_policy" $csp_fallback {
         default "";
-        "internal:" "frame-ancestors 'self'; form-action 'self'";
-        "public:" "frame-ancestors 'self'";
+        "1:" "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
     }
     map "$protected_html:$upstream_http_permissions_policy" $permissions_fallback {
         default "";
-        "internal:" "usb=(), serial=(), hid=()";
-        "public:" "usb=(), serial=(), hid=()";
+        "1:" "usb=(), serial=(), hid=()";
+    }
+    map "$protected_html:$upstream_http_cross_origin_opener_policy:$uri" $opener_fallback {
+        default "";
+        "~^1::/(trust|developers(/.*)?|integration-v4/[a-zA-Z-]+/INICIAR[.]html)?$" same-origin;
     }
     map $upstream_http_x_content_type_options $type_fallback {
         default "";
@@ -71,6 +71,7 @@ http {
         # Security headers
         add_header X-Frame-Options $frame_fallback always;
         add_header Content-Security-Policy $csp_fallback always;
+        add_header Cross-Origin-Opener-Policy $opener_fallback always;
         add_header Permissions-Policy $permissions_fallback always;
         add_header X-Content-Type-Options $type_fallback always;
         add_header X-XSS-Protection $xss_fallback always;

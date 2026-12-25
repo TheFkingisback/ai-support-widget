@@ -615,3 +615,10 @@
 - Confirmed missing document headers on the previous image for home, trust, demo, the embedded starter and the localized manual. These documents allow same-origin framing. The unlocalized manual URL redirects to a locale.
 - All 493 tests passed without skips (353 server, 100 web, 38 widget, 2 integration examples). Local builds, type checks, locale and asset checks passed.
 - The 24 manuals share identical inline script and style blocks. Their element hashes are in report-only. Keep the inline fallbacks until per-request nonces and widget styles are validated. The original 34 alerts lack individual response details.
+
+## Support-AI document policies, 25 December 2026
+
+- Order council-supportai-75d9fa7e. Added web/document-policy.js and web/src/lib/page-policy.ts. Updated web/next.config.js, web/src/proxy.ts, nginx/nginx.conf.template, server/src/app.ts and their header tests in web/src/security-headers.test.ts and server/src/shared/swagger.test.ts.
+- Added scripts/verify-document-headers.mjs to scripts/verify-release.sh. Next copies proxy response headers into the rendering request and reads the first script-src prefix. Send the same enforced nonce in both directions and put script-src before script-src-attr.
+- All 501 tests passed without skips (359 server, 102 web, 38 widget, 2 integration examples). Builds, type checks, npm audit, locales, assets, 24 rendered routes and 24 manual hashes passed.
+- Validated report-only then blocking policies in Chromium with disposable data and simulated email. Rechecked final non-root images behind local TLS, including login, confirmation, sandbox, demo iframe, cross-origin widget and Swagger. Admin styles remain report-only and workspace styles allow the dynamic SDK.
