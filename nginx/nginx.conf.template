@@ -29,11 +29,16 @@ http {
         default "";
         "1:" SAMEORIGIN;
     }
-    map "$protected_html:$upstream_http_content_security_policy" $csp_fallback {
+    # Local Nginx errors have a response type but no upstream Content-Type.
+    map $sent_http_content_type $response_html {
+        default 0;
+        "~*^text/html(;|$)" 1;
+    }
+    map "$response_html:$upstream_http_content_security_policy" $csp_fallback {
         default "";
         "1:" "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
     }
-    map "$protected_html:$upstream_http_permissions_policy" $permissions_fallback {
+    map "$response_html:$upstream_http_permissions_policy" $permissions_fallback {
         default "";
         "1:" "usb=(), serial=(), hid=()";
     }
