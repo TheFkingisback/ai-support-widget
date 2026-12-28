@@ -43,16 +43,22 @@ it('serves the licensed Inter variable font locally', () => {
 const baseline = "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
 const publicPages = ['/', '/trust', '/demo?lang=pt-BR'];
 const internalPages = [
-  '/admin', '/admin/tenants/example/cases', '/admin/sessions/example.id', '/developers', '/developers/downloads',
+  '/admin', '/workspace/absent.js', '/admin/tenants/example/cases', '/admin/sessions/example.id', '/developers', '/developers/downloads',
   '/developers/preview', '/signup', '/signup/confirm', '/workspace', '/workspace/settings/team', '/workspace?lang=pt-BR',
 ];
 
-it.each([...internalPages, ...publicPages])('sets a unique rendering policy on %s', async path => {
+const missingPages = [
+  '/api/ready', '/api/workspace', '/api/admin/login', '/_next/webpack-hmr',
+  '/404', '/administrator', '/developers-extra', '/signup-extra', '/workspaces', '/trust.json',
+  '/demo/other', '/missing.html', '/downloads/missing.zip', '/starter/absent.js', '/_next/absent',
+];
+it.each([...internalPages, ...publicPages, ...missingPages])('sets a unique rendering policy on %s', async path => {
   const headers = await headersFor(path);
-  expect(headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+  const missing = missingPages.includes(path);
+  expect(headers.get('X-Frame-Options')).toBe(missing ? null : 'SAMEORIGIN');
   expect(headers.get('Permissions-Policy')).toBe('usb=(), serial=(), hid=()');
   expect(headers.get('Cache-Control')).toContain('no-store');
-  const isolated = ['/', '/trust'].includes(path) || path.startsWith('/developers');
+  const isolated = ['/', '/trust'].includes(path) || path.split('/')[1] === 'developers';
   expect(headers.get('Cross-Origin-Opener-Policy')).toBe(isolated ? 'same-origin' : null);
   for (const name of ['Cross-Origin-Embedder-Policy', 'Cross-Origin-Resource-Policy']) {
     expect(headers.has(name)).toBe(false);
@@ -69,7 +75,7 @@ it.each([...internalPages, ...publicPages])('sets a unique rendering policy on %
   const nonce = observed?.match(/script-src 'self' ('nonce-[A-Za-z0-9+/]{24}')/)?.[1];
   expect(nonce).toBeDefined();
   const enforced = [`script-src 'self' ${nonce}`, ...directives];
-  if (!path.startsWith('/admin')) enforced.push(`style-src 'self' ${nonce}`);
+  if (!missing && path.split('/')[1] !== 'admin') enforced.push(`style-src 'self' ${nonce}`);
   const pathname = path.split('?')[0];
   if (['/', '/trust', '/demo', '/signup', '/workspace', '/developers', '/developers/downloads'].includes(pathname)) {
     enforced.push("default-src 'self'");
@@ -178,9 +184,9 @@ it('defines each document header once, even before Next.js merges matching rules
 it.each([
   `/${manifest.file}`, '/widget.js', '/widget.bundle.js', '/widget.v0.3.2.js',
   '/downloads/ai-support-starter.zip', '/integration-v4/INICIAR.html', '/_next/static/app.js',
-  '/api/ready', '/api/workspace', '/api/admin/login', '/administrator', '/developers-extra',
-  '/signup-extra', '/workspaces', '/trust.json', '/starter/sample.js', '/fonts/Inter-OFL.txt',
-  '/demo/other', '/starter/sample.css', '/integration-v4/en-US/GUIA.md', '/downloads/en-US/ai-support-starter.zip',
+  '/_next/image', '/widget.manifest.json', '/downloads/en-US/release-manifest.json',
+  '/starter/sample.js', '/fonts/Inter-OFL.txt',
+  '/starter/sample.css', '/integration-v4/en-US/GUIA.md', '/downloads/en-US/ai-support-starter.zip',
 ])('keeps document policies off %s', async path => {
   const headers = await headersFor(path);
   for (const name of [

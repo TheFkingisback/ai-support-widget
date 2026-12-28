@@ -15,7 +15,7 @@ const manifest = JSON.parse(await readFile(new URL('widget.manifest.json', artif
 const sdk = await readFile(new URL(manifest.file, artifacts));
 assert.equal(createHash('sha256').update(sdk).digest('hex'), manifest.sha256);
 const token = 'fixture.'+Buffer.from(JSON.stringify({tenantId:'test',userId:'person'})).toString('base64url')+'.fixture';
-let posts = 0, reads = 0, postsAtReload = 0, saved, resolveResult;
+let posts = 0, reads = 0, statusChecks = 0, postsAtReload = 0, saved, resolveResult;
 const identities = new Set();
 const result = new Promise(resolve => { resolveResult = resolve; });
 const page = `<!doctype html><html lang="en"><body><script src="/sdk.js"></script><script>
@@ -51,6 +51,14 @@ const server = createServer(async (req,res) => {
     }))};
     req.socket.destroy(); return;
   }
+  // A lost response triggers a status lookup. Simulate an ambiguous receipt
+  // so the SDK must recover the saved reply from history after reload.
+  if (saved && req.method === 'GET' && req.url === '/api/turns/'+[...identities][0]+'/status') {
+    statusChecks++;
+    res.writeHead(409,{'content-type':'application/json','cache-control':'no-store'})
+      .end(JSON.stringify({ error:'TURN_OUTCOME_UNKNOWN' }));
+    return;
+  }
   if (saved && req.url === '/api/cases/'+saved.case.id) {
     reads++; res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify(saved)); return;
   }
@@ -73,6 +81,7 @@ try {
   });
   const outcome = await Promise.race([result,delay(60000,'timeout',{ref:false}),once(chrome,'exit')]);
   assert.equal(outcome,'/pass','Chromium outcome '+JSON.stringify(outcome)+', posts='+posts+', reads='+reads+' '+diagnostic);
+  assert.equal(statusChecks,1);
   assert.equal(identities.size,1); assert.ok(posts >= 1); assert.equal(posts,postsAtReload); assert.equal(reads,1);
   process.stdout.write('Chromium restored the reply after reload: '+posts+' initial HTTP attempt(s), one turn UUID and no new POST after reload.\n');
 } finally {

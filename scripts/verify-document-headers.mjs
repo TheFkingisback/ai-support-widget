@@ -2,8 +2,9 @@
 // during routing and scripts emitted without the nonce during streaming.
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -18,6 +19,8 @@ await once(probe, 'listening');
 const port = String(probe.address().port);
 await new Promise(resolve => probe.close(resolve));
 const entry = new URL('../web/.next/standalone/web/server.js', import.meta.url);
+// Match the public files installed by Dockerfile.web.
+cpSync(new URL('../web/public/', import.meta.url), new URL('public/', entry), { recursive: true });
 const server = spawn(process.execPath, [fileURLToPath(entry)], {
   env: { ...process.env, HOSTNAME: host, PORT: port },
   stdio: 'inherit',
@@ -35,6 +38,8 @@ async function request(path) {
 }
 
 const pages = new Map();
+const report = 'content-security-policy-report-only';
+const isolation = ['cross-origin-embedder-policy', 'cross-origin-resource-policy'];
 const csp = 'content-security-policy';
 const permissions = 'permissions-policy';
 const defaultCsp = "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
@@ -42,28 +47,60 @@ const defaultPermissions = 'usb=(), serial=(), hid=()';
 
 try {
   const seen = new Set();
-  for (const path of ['/', '/trust', '/demo', '/developers', '/admin/dashboard', '/signup', '/workspace', '/']) {
+  const success = ['/', '/trust', '/demo', '/developers', '/admin/dashboard', '/signup', '/workspace', '/'];
+  const missing = ['/404', '/demo/other', '/trust.json', '/missing.html', '/workspace/absent.js',
+    '/downloads/missing.zip', '/starter/absent.js', '/_next/absent', '/_next/webpack-hmr', '/404',
+    '/api/ready', '/api/workspace', '/api/admin/login'];
+  for (const path of [...success, ...missing, '/_global-error']) {
     const response = await request(path);
-    assert.equal(response.status, 200, path);
-    assert.match(response.headers.get('cache-control'), /no-store/, path);
-    const policy = response.headers.get('content-security-policy-report-only');
+    const status = success.includes(path) ? 200 : missing.includes(path) ? 404 : 500;
+    const { headers } = response;
+    assert.equal(response.status, status, path);
+    assert.match(headers.get('content-type'), /^text\/html(?:;|$)/i, path);
+    for (const name of isolation) assert.equal(headers.has(name), false, path);
+    const enforced = headers.get(csp);
+    const policy = headers.get(report);
+    assert.ok(enforced?.includes(defaultCsp), path);
+    assert.equal(enforced.split('script-src ').length, 2, path);
+    assert.equal(headers.get(permissions), defaultPermissions, path);
+    const html = await response.text();
+    // The API paths only reach the web 404 when connecting directly to Next.
+    if (!path.startsWith('/api/')) {
+      const policies = { [csp]: enforced, [permissions]: defaultPermissions };
+      if (policy) policies[report] = policy;
+      pages.set(path, { status, body: html, headers: policies });
+    }
+    if (status === 500) {
+      const scripts = [...html.matchAll(/<script\b(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+      assert.ok(scripts.length, path);
+      const hashes = scripts.map(([, script]) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`);
+      assert.equal(enforced.split(';')[0], `script-src 'self' ${hashes.join(' ')}`, path);
+      continue;
+    }
+    assert.match(headers.get('cache-control'), /no-store/, path);
     const nonce = policy?.match(/script-src 'self' 'nonce-([A-Za-z0-9+/]{24})'/)?.[1];
     assert.ok(nonce && !seen.has(nonce), `Missing or reused nonce on ${path}`);
-    const enforced = response.headers.get(csp);
     assert.ok(enforced?.includes(`script-src 'self' 'nonce-${nonce}'`), path);
-    assert.equal(response.headers.get(permissions), defaultPermissions, path);
-    pages.set(path, { [csp]: enforced, [permissions]: response.headers.get(permissions) });
     assert.ok(policy.includes("default-src 'self'"), path);
-    assert.equal(enforced.includes("default-src 'self'"), !path.startsWith('/admin/'), path);
+    assert.equal(enforced.includes("default-src 'self'"), status === 200 && !path.startsWith('/admin/'), path);
     if (path === '/workspace') {
       assert.ok(enforced.includes(`style-src 'self' 'nonce-${nonce}'`));
       assert.ok(!enforced.includes("'unsafe-inline'"));
     }
     seen.add(nonce);
-    const html = await response.text();
     const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter(([, attrs]) => !/\ssrc=/.test(attrs));
     assert.ok(inline.length > 0, path);
     for (const [, attrs] of inline) assert.ok(attrs.includes(` nonce="${nonce}"`), `Unmatched script on ${path}`);
+  }
+  const manifest = JSON.parse(readFileSync(new URL('../web/public/widget.manifest.json', import.meta.url)));
+  for (const file of [manifest.file, 'widget.js', 'widget.bundle.js']) {
+    const response = await request('/' + file);
+    assert.equal(response.status, 200, file);
+    assert.match(response.headers.get('content-type'), /javascript/i, file);
+    for (const name of [csp, permissions, report, ...isolation]) assert.equal(response.headers.has(name), false, file);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.sha256, file);
+    pages.set('/' + file, { status: 200, body: bytes, headers: { 'content-type': response.headers.get('content-type') } });
   }
 } finally {
   server.kill();
@@ -76,8 +113,9 @@ const types = { '/json': 'application/json', '/script': 'application/javascript'
 const upstream = createHttpServer((req, res) => {
   res.setHeader('Content-Type', types[req.url] ?? 'text/html; charset=utf-8');
   if (req.url === '/download') res.setHeader('Content-Disposition', 'attachment');
-  res.writeHead(200, pages.get(req.url));
-  res.end('fixture');
+  const page = pages.get(req.url);
+  res.writeHead(page?.status ?? 200, page?.headers);
+  res.end(page?.body ?? 'fixture');
 });
 const run = promisify(execFile);
 let container;
@@ -88,11 +126,13 @@ async function check(path, status, expectedCsp, expectedPermissions, ...args) {
     ...args, `https://localhost:8443${path}`]);
   const { status: actual, headers } = JSON.parse(stdout);
   assert.equal(actual, status, path);
+  for (const name of isolation) assert.equal(headers[name], undefined, path);
+  if (expectedCsp) assert.match(headers['content-type'][0], /^text\/html(?:;|$)/i, path);
+  if (path.endsWith('.js') && status === 200) assert.match(headers['content-type'][0], /javascript/i, path);
+  const observed = pages.get(path)?.status === status ? pages.get(path).headers[report] : undefined;
+  assert.deepEqual(headers[report] ?? [], observed ? [observed] : [], path);
   if (status >= 400) {
-    assert.match(headers['content-type'][0], /^text\/html(?:;|$)/i, path);
-    for (const name of ['cross-origin-opener-policy', 'cross-origin-embedder-policy', 'cross-origin-resource-policy']) {
-      assert.equal(headers[name], undefined, path);
-    }
+    assert.equal(headers['cross-origin-opener-policy'], undefined, path);
   }
   for (const [name, value] of [[csp, expectedCsp], [permissions, expectedPermissions]]) {
     assert.deepEqual(headers[name] ?? [], value ? [value] : [], `${path} ${status} ${name}`);
@@ -122,11 +162,13 @@ try {
   }
   await check('/api/ready', 502, defaultCsp, defaultPermissions);
   await check('/html', 200, defaultCsp, defaultPermissions);
-  pages.set('/only-csp', { [csp]: "default-src 'none'" });
-  pages.set('/only-permissions', { [permissions]: 'camera=()' });
-  for (const [path, headers] of pages) {
-    await check(path, 200, headers[csp] ?? defaultCsp, headers[permissions] ?? defaultPermissions);
+  for (const [path, { status, headers }] of pages) {
+    await check(path, status, headers[csp], headers[permissions]);
   }
+  pages.set('/only-csp', { headers: { [csp]: "default-src 'none'" } });
+  pages.set('/only-permissions', { headers: { [permissions]: 'camera=()' } });
+  await check('/only-csp', 200, "default-src 'none'", defaultPermissions);
+  await check('/only-permissions', 200, defaultCsp, 'camera=()');
   for (const path of Object.keys(types)) await check(path, 200);
 } finally {
   upstream.close();

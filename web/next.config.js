@@ -1,9 +1,9 @@
-const { starter, manual } = require('./document-policy');
+const { starter, manual, permissions } = require('./document-policy');
 
 function documentHeaders(source, isolateOpener = false, staticPolicy) {
   const headers = [
     { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-    { key: 'Permissions-Policy', value: 'usb=(), serial=(), hid=()' },
+    { key: 'Permissions-Policy', value: permissions },
   ];
   if (isolateOpener) headers.push({ key: 'Cross-Origin-Opener-Policy', value: 'same-origin' });
   // The proxy owns both CSP headers for request-rendered pages.
