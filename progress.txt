@@ -635,3 +635,9 @@
 - Order council-supportai-eb615977. Updated web/src/proxy.ts, web/src/lib/page-policy.ts, web/document-policy.js and web/next.config.js. Next renders missing files as HTML 404s. These pages use request nonces. The prerendered 500 uses hashes of its bundled scripts.
 - Expanded web/src/security-headers.test.ts and scripts/verify-document-headers.mjs. Updated the browser fixture in scripts/ha/verify-browser.mjs to answer the SDK's turn status lookup after a lost response. No new files.
 - All 520 tests passed (359 server, 119 web, 40 widget, 2 examples). Builds, type checks, npm audit, locales, assets, document checks with and without Nginx, Chromium and the two-origin recovery drill passed. Verified the external widget and 24 rendered routes on the release images.
+
+## Support-AI admin CSP and opener isolation, 29 December 2026
+
+- Order council-supportai-47b814b8. Updated web/document-policy.js, web/src/lib/page-policy.ts and web/src/proxy.ts. Admin HTML now enforces same-origin defaults and nonced styles. COOP covers the verified admin and account pages. Next error styles are allowed by hash, including the client error boundary.
+- Expanded web/src/security-headers.test.ts and scripts/verify-document-headers.mjs. All 531 release tests and 50 packaged example tests passed. Builds, four type checks, npm audit, locale and asset checks, Next and Nginx response checks and the two-origin recovery drill passed.
+- Chromium verified Report-Only and enforcement with both charts, resize, tooltips, 404 and 500 pages. Tested the non-root images behind local TLS with simulated mail, sign-in, workspace, locale, demo iframe, external SDK and cross-origin opener checks. The original scanner responses were unavailable. No alerts were suppressed.

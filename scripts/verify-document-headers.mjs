@@ -26,10 +26,10 @@ const server = spawn(process.execPath, [fileURLToPath(entry)], {
   stdio: 'inherit',
 });
 
-async function request(path) {
+async function request(path, headers) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetch(`http://${host}:${port}${path}`, { signal: AbortSignal.timeout(15000) });
+      return await fetch(`http://${host}:${port}${path}`, { headers, signal: AbortSignal.timeout(15000) });
     } catch (error) {
       if (server.exitCode !== null || attempt >= 50 || error.cause?.code !== 'ECONNREFUSED') throw error;
       await delay(200);
@@ -41,14 +41,17 @@ const pages = new Map();
 const report = 'content-security-policy-report-only';
 const isolation = ['cross-origin-embedder-policy', 'cross-origin-resource-policy'];
 const csp = 'content-security-policy';
+const opener = 'cross-origin-opener-policy';
 const permissions = 'permissions-policy';
 const defaultCsp = "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
 const defaultPermissions = 'usb=(), serial=(), hid=()';
 
 try {
   const seen = new Set();
-  const success = ['/', '/trust', '/demo', '/developers', '/admin/dashboard', '/signup', '/workspace', '/'];
-  const missing = ['/404', '/demo/other', '/trust.json', '/missing.html', '/workspace/absent.js',
+  const accounts = ['/admin', '/admin/dashboard', '/admin/analytics', '/admin/audit', '/admin/tenants',
+    '/admin/tenants/example', '/admin/tenants/example/cases', '/admin/sessions', '/admin/sessions/example.id', '/signup', '/workspace'];
+  const success = ['/', '/trust', '/demo', '/developers', ...accounts, '/admin/analytics', '/'];
+  const missing = ['/admin/missing', '/signup/confirm', '/404', '/demo/other', '/trust.json', '/missing.html', '/workspace/absent.js',
     '/downloads/missing.zip', '/starter/absent.js', '/_next/absent', '/_next/webpack-hmr', '/404',
     '/api/ready', '/api/workspace', '/api/admin/login'];
   for (const path of [...success, ...missing, '/_global-error']) {
@@ -63,10 +66,22 @@ try {
     assert.ok(enforced?.includes(defaultCsp), path);
     assert.equal(enforced.split('script-src ').length, 2, path);
     assert.equal(headers.get(permissions), defaultPermissions, path);
+    const coop = accounts.includes(path) || ['/', '/trust', '/developers'].includes(path) ? 'same-origin' : null;
+    assert.equal(headers.get(opener), coop, path);
+    assert.equal(enforced.split('; ').filter(d => d.startsWith('default-src ')).join(), "default-src 'self'", path);
+    assert.ok(!enforced.includes("'unsafe-inline'"), path);
     const html = await response.text();
+    if (status >= 400) {
+      const hash = value => `'sha256-${createHash('sha256').update(value).digest('base64')}'`;
+      const sheet = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+      const attrs = [...html.matchAll(/ style="([^"]*)"/g)].map(([, value]) => hash(value.replaceAll('&quot;', '"')));
+      assert.ok(sheet && attrs.length && enforced.includes(hash(sheet)), path);
+      assert.ok(enforced.split('; ').includes(`style-src-attr 'unsafe-hashes' ${attrs.join(' ')}`), path);
+    }
     // The API paths only reach the web 404 when connecting directly to Next.
     if (!path.startsWith('/api/')) {
       const policies = { [csp]: enforced, [permissions]: defaultPermissions };
+      if (coop) policies[opener] = coop;
       if (policy) policies[report] = policy;
       pages.set(path, { status, body: html, headers: policies });
     }
@@ -82,22 +97,23 @@ try {
     assert.ok(nonce && !seen.has(nonce), `Missing or reused nonce on ${path}`);
     assert.ok(enforced?.includes(`script-src 'self' 'nonce-${nonce}'`), path);
     assert.ok(policy.includes("default-src 'self'"), path);
-    assert.equal(enforced.includes("default-src 'self'"), status === 200 && !path.startsWith('/admin/'), path);
-    if (path === '/workspace') {
-      assert.ok(enforced.includes(`style-src 'self' 'nonce-${nonce}'`));
-      assert.ok(!enforced.includes("'unsafe-inline'"));
-    }
+    assert.ok(enforced.includes(`style-src 'self' 'nonce-${nonce}'`), path);
+    assert.deepEqual(enforced.split('; ').sort(), policy.split('; ').sort(), path);
     seen.add(nonce);
     const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter(([, attrs]) => !/\ssrc=/.test(attrs));
     assert.ok(inline.length > 0, path);
     for (const [, attrs] of inline) assert.ok(attrs.includes(` nonce="${nonce}"`), `Unmatched script on ${path}`);
   }
+  const data = await request('/admin/analytics', { rsc: '1', accept: 'text/x-component' });
+  assert.match(data.headers.get('content-type'), /^text\/x-component/);
+  assert.equal(data.headers.has(opener), false);
+  await data.arrayBuffer();
   const manifest = JSON.parse(readFileSync(new URL('../web/public/widget.manifest.json', import.meta.url)));
   for (const file of [manifest.file, 'widget.js', 'widget.bundle.js']) {
     const response = await request('/' + file);
     assert.equal(response.status, 200, file);
     assert.match(response.headers.get('content-type'), /javascript/i, file);
-    for (const name of [csp, permissions, report, ...isolation]) assert.equal(response.headers.has(name), false, file);
+    for (const name of [csp, permissions, report, opener, ...isolation]) assert.equal(response.headers.has(name), false, file);
     const bytes = Buffer.from(await response.arrayBuffer());
     assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.sha256, file);
     pages.set('/' + file, { status: 200, body: bytes, headers: { 'content-type': response.headers.get('content-type') } });
@@ -131,9 +147,8 @@ async function check(path, status, expectedCsp, expectedPermissions, ...args) {
   if (path.endsWith('.js') && status === 200) assert.match(headers['content-type'][0], /javascript/i, path);
   const observed = pages.get(path)?.status === status ? pages.get(path).headers[report] : undefined;
   assert.deepEqual(headers[report] ?? [], observed ? [observed] : [], path);
-  if (status >= 400) {
-    assert.equal(headers['cross-origin-opener-policy'], undefined, path);
-  }
+  const coop = pages.get(path)?.status === status ? pages.get(path).headers[opener] : undefined;
+  assert.deepEqual(headers[opener] ?? [], coop ? [coop] : [], path);
   for (const [name, value] of [[csp, expectedCsp], [permissions, expectedPermissions]]) {
     assert.deepEqual(headers[name] ?? [], value ? [value] : [], `${path} ${status} ${name}`);
   }

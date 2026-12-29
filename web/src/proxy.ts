@@ -48,6 +48,12 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers } });
   response.headers.set('Content-Security-Policy', policy.enforced);
   response.headers.set('Content-Security-Policy-Report-Only', policy.observed);
+  // App Router data fetches share the document URL.
+  const destination = request.headers.get('sec-fetch-dest');
+  if (policy.isolateOpener && (!destination || destination === 'document')
+    && !request.headers.has('rsc') && !request.headers.get('accept')?.includes('text/x-component')) {
+    response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  }
   if (!policy.configured) response.headers.set('Permissions-Policy', permissions);
   response.headers.set('Cache-Control', 'private, no-store');
   response.headers.set('Content-Language', locale);

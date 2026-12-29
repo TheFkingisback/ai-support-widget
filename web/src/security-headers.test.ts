@@ -6,15 +6,13 @@ import { config, proxy } from './proxy';
 import { NextRequest } from 'next/server';
 import { unstable_doesMiddlewareMatch, unstable_getResponseFromNextConfig } from 'next/experimental/testing/server';
 import { expect, it, vi } from 'vitest';
+import { errorSheet, notFoundSheet, notFoundAttributes } from '../document-policy';
 import nextConfig from '../next.config.js';
 import manifest from '../public/widget.manifest.json';
 
 async function headersFor(path: string) {
-  const response = await unstable_getResponseFromNextConfig({
-    url: new URL(path, 'https://support.example').href,
-    nextConfig,
-  });
   const url = new URL(path, 'https://support.example');
+  const response = await unstable_getResponseFromNextConfig({ url: url.href, nextConfig });
   if (unstable_doesMiddlewareMatch({ config, url: url.href })) {
     const forwarded = proxy(new NextRequest(url));
     forwarded.headers.forEach((value, name) => {
@@ -42,11 +40,12 @@ it('serves the licensed Inter variable font locally', () => {
 
 const baseline = "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
 const publicPages = ['/', '/trust', '/demo?lang=pt-BR'];
-const internalPages = [
-  '/admin', '/workspace/absent.js', '/admin/tenants/example/cases', '/admin/sessions/example.id', '/developers', '/developers/downloads',
-  '/developers/preview', '/signup', '/signup/confirm', '/workspace', '/workspace/settings/team', '/workspace?lang=pt-BR',
+const accounts = [
+  '/admin', '/admin/analytics', '/admin/dashboard', '/admin/audit', '/admin/tenants', '/admin/tenants/example',
+  '/admin/tenants/example/cases', '/admin/sessions', '/admin/sessions/example.id', '/signup', '/workspace', '/workspace?lang=pt-BR',
 ];
-
+const internalErrors = ['/admin/absent', '/admin/dashboard/file.js', '/workspace/absent.js', '/developers/preview', '/signup/confirm', '/workspace/settings/team'];
+const internalPages = [...accounts, ...internalErrors, '/developers', '/developers/downloads'];
 const missingPages = [
   '/api/ready', '/api/workspace', '/api/admin/login', '/_next/webpack-hmr',
   '/404', '/administrator', '/developers-extra', '/signup-extra', '/workspaces', '/trust.json',
@@ -58,7 +57,7 @@ it.each([...internalPages, ...publicPages, ...missingPages])('sets a unique rend
   expect(headers.get('X-Frame-Options')).toBe(missing ? null : 'SAMEORIGIN');
   expect(headers.get('Permissions-Policy')).toBe('usb=(), serial=(), hid=()');
   expect(headers.get('Cache-Control')).toContain('no-store');
-  const isolated = ['/', '/trust'].includes(path) || path.split('/')[1] === 'developers';
+  const isolated = accounts.includes(path) || ['/', '/trust'].includes(path) || path.split('/')[1] === 'developers';
   expect(headers.get('Cross-Origin-Opener-Policy')).toBe(isolated ? 'same-origin' : null);
   for (const name of ['Cross-Origin-Embedder-Policy', 'Cross-Origin-Resource-Policy']) {
     expect(headers.has(name)).toBe(false);
@@ -74,17 +73,18 @@ it.each([...internalPages, ...publicPages, ...missingPages])('sets a unique rend
   const observed = headers.get('Content-Security-Policy-Report-Only');
   const nonce = observed?.match(/script-src 'self' ('nonce-[A-Za-z0-9+/]{24}')/)?.[1];
   expect(nonce).toBeDefined();
-  const enforced = [`script-src 'self' ${nonce}`, ...directives];
-  if (!missing && path.split('/')[1] !== 'admin') enforced.push(`style-src 'self' ${nonce}`);
-  const pathname = path.split('?')[0];
-  if (['/', '/trust', '/demo', '/signup', '/workspace', '/developers', '/developers/downloads'].includes(pathname)) {
-    enforced.push("default-src 'self'");
-  }
-  expect(headers.get('Content-Security-Policy')?.split('; ')).toEqual(enforced);
-  expect(observed?.split('; ')).toEqual([
-    `script-src 'self' ${nonce}`, `style-src 'self' ${nonce}`, "default-src 'self'", ...directives,
-  ]);
+  const styles = `style-src 'self' ${nonce}`;
+  const stylePolicy = missing || internalErrors.includes(path) ? [`${styles} ${notFoundSheet}`, notFoundAttributes]
+    : [accounts.includes(path) ? `${styles} ${errorSheet}` : styles];
+  const script = `script-src 'self' ${nonce}`;
+  expect(headers.get('Content-Security-Policy')?.split('; ')).toEqual([script, ...directives, ...stylePolicy, "default-src 'self'"]);
+  expect(observed?.split('; ')).toEqual([script, ...stylePolicy, "default-src 'self'", ...directives]);
   expect((await headersFor(path)).get('Content-Security-Policy-Report-Only')).not.toContain(nonce);
+});
+
+it.each(['rsc', 'sec-fetch-dest', 'accept'])('excludes data requests identified by %s from opener isolation', name => {
+  const headers = { [name]: name === 'rsc' ? '1' : name === 'accept' ? 'text/x-component' : 'empty' };
+  expect(proxy(new NextRequest('https://support.example/admin/analytics', { headers })).headers.has('Cross-Origin-Opener-Policy')).toBe(false);
 });
 
 it('keeps style and default restrictions in observation for development tooling', async () => {
@@ -157,8 +157,7 @@ it.each(Object.keys(locales))('enforces exact inline element hashes for the %s m
 
 it.each([manifest.file, 'widget.js', 'widget.bundle.js'])('serves the released SDK at %s for external sites', async file => {
   const headers = await headersFor('/' + file);
-  expect(headers.has('Cross-Origin-Resource-Policy')).toBe(false);
-  expect(headers.has('Content-Security-Policy')).toBe(false);
+  for (const name of ['Cross-Origin-Resource-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Embedder-Policy', 'Permissions-Policy', 'Content-Security-Policy']) expect(headers.has(name)).toBe(false);
   const bundle = readFileSync(new URL('../public/' + file, import.meta.url));
   expect(createHash('sha256').update(bundle).digest('hex')).toBe(manifest.sha256);
 });
