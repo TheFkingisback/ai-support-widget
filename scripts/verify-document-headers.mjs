@@ -39,7 +39,8 @@ async function request(path, headers) {
 
 const pages = new Map();
 const report = 'content-security-policy-report-only';
-const isolation = ['cross-origin-embedder-policy', 'cross-origin-resource-policy'];
+const embedder = 'cross-origin-embedder-policy';
+const resource = 'cross-origin-resource-policy';
 const csp = 'content-security-policy';
 const opener = 'cross-origin-opener-policy';
 const permissions = 'permissions-policy';
@@ -60,7 +61,9 @@ try {
     const { headers } = response;
     assert.equal(response.status, status, path);
     assert.match(headers.get('content-type'), /^text\/html(?:;|$)/i, path);
-    for (const name of isolation) assert.equal(headers.has(name), false, path);
+    assert.equal(headers.has(embedder), false, path);
+    const corp = accounts.includes(path) && path !== '/signup' ? 'same-origin' : null;
+    assert.equal(headers.get(resource), corp, path);
     const enforced = headers.get(csp);
     const policy = headers.get(report);
     assert.ok(enforced?.includes(defaultCsp), path);
@@ -82,6 +85,7 @@ try {
     if (!path.startsWith('/api/')) {
       const policies = { [csp]: enforced, [permissions]: defaultPermissions };
       if (coop) policies[opener] = coop;
+      if (corp) policies[resource] = corp;
       if (policy) policies[report] = policy;
       pages.set(path, { status, body: html, headers: policies });
     }
@@ -104,16 +108,18 @@ try {
     assert.ok(inline.length > 0, path);
     for (const [, attrs] of inline) assert.ok(attrs.includes(` nonce="${nonce}"`), `Unmatched script on ${path}`);
   }
-  const data = await request('/admin/analytics', { rsc: '1', accept: 'text/x-component' });
-  assert.match(data.headers.get('content-type'), /^text\/x-component/);
-  assert.equal(data.headers.has(opener), false);
-  await data.arrayBuffer();
+  for (const [path, accept] of [['/admin/analytics', 'text/x-component'], ['/workspace', '*/*']]) {
+    const data = await request(path, { rsc: '1', accept });
+    assert.match(data.headers.get('content-type'), /^text\/x-component/);
+    for (const name of [opener, resource]) assert.equal(data.headers.has(name), false, path);
+    await data.arrayBuffer();
+  }
   const manifest = JSON.parse(readFileSync(new URL('../web/public/widget.manifest.json', import.meta.url)));
   for (const file of [manifest.file, 'widget.js', 'widget.bundle.js']) {
     const response = await request('/' + file);
     assert.equal(response.status, 200, file);
     assert.match(response.headers.get('content-type'), /javascript/i, file);
-    for (const name of [csp, permissions, report, opener, ...isolation]) assert.equal(response.headers.has(name), false, file);
+    for (const name of [csp, permissions, report, opener, embedder, resource]) assert.equal(response.headers.has(name), false, file);
     const bytes = Buffer.from(await response.arrayBuffer());
     assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.sha256, file);
     pages.set('/' + file, { status: 200, body: bytes, headers: { 'content-type': response.headers.get('content-type') } });
@@ -142,14 +148,12 @@ async function check(path, status, expectedCsp, expectedPermissions, ...args) {
     ...args, `https://localhost:8443${path}`]);
   const { status: actual, headers } = JSON.parse(stdout);
   assert.equal(actual, status, path);
-  for (const name of isolation) assert.equal(headers[name], undefined, path);
+  assert.equal(headers[embedder], undefined, path);
   if (expectedCsp) assert.match(headers['content-type'][0], /^text\/html(?:;|$)/i, path);
   if (path.endsWith('.js') && status === 200) assert.match(headers['content-type'][0], /javascript/i, path);
-  const observed = pages.get(path)?.status === status ? pages.get(path).headers[report] : undefined;
-  assert.deepEqual(headers[report] ?? [], observed ? [observed] : [], path);
-  const coop = pages.get(path)?.status === status ? pages.get(path).headers[opener] : undefined;
-  assert.deepEqual(headers[opener] ?? [], coop ? [coop] : [], path);
-  for (const [name, value] of [[csp, expectedCsp], [permissions, expectedPermissions]]) {
+  const upstream = pages.get(path)?.status === status ? pages.get(path).headers : {};
+  for (const [name, value] of [[csp, expectedCsp], [permissions, expectedPermissions],
+    [report, upstream[report]], [opener, upstream[opener]], [resource, upstream[resource]]]) {
     assert.deepEqual(headers[name] ?? [], value ? [value] : [], `${path} ${status} ${name}`);
   }
 }

@@ -59,9 +59,9 @@ it.each([...internalPages, ...publicPages, ...missingPages])('sets a unique rend
   expect(headers.get('Cache-Control')).toContain('no-store');
   const isolated = accounts.includes(path) || ['/', '/trust'].includes(path) || path.split('/')[1] === 'developers';
   expect(headers.get('Cross-Origin-Opener-Policy')).toBe(isolated ? 'same-origin' : null);
-  for (const name of ['Cross-Origin-Embedder-Policy', 'Cross-Origin-Resource-Policy']) {
-    expect(headers.has(name)).toBe(false);
-  }
+  expect(headers.has('Cross-Origin-Embedder-Policy')).toBe(false);
+  const privateDocument = accounts.includes(path) && path !== '/signup';
+  expect(headers.get('Cross-Origin-Resource-Policy')).toBe(privateDocument ? 'same-origin' : null);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   const origin = apiUrl && /^https?:\/\//i.test(apiUrl) ? new URL(apiUrl).origin : '';
@@ -82,9 +82,11 @@ it.each([...internalPages, ...publicPages, ...missingPages])('sets a unique rend
   expect((await headersFor(path)).get('Content-Security-Policy-Report-Only')).not.toContain(nonce);
 });
 
-it.each(['rsc', 'sec-fetch-dest', 'accept'])('excludes data requests identified by %s from opener isolation', name => {
+it.each(['rsc', 'sec-fetch-dest', 'accept'])('excludes data requests identified by %s from document isolation', name => {
   const headers = { [name]: name === 'rsc' ? '1' : name === 'accept' ? 'text/x-component' : 'empty' };
-  expect(proxy(new NextRequest('https://support.example/admin/analytics', { headers })).headers.has('Cross-Origin-Opener-Policy')).toBe(false);
+  const response = proxy(new NextRequest('https://support.example/admin/analytics', { headers }));
+  expect(response.headers.has('Cross-Origin-Opener-Policy')).toBe(false);
+  expect(response.headers.has('Cross-Origin-Resource-Policy')).toBe(false);
 });
 
 it('keeps style and default restrictions in observation for development tooling', async () => {
@@ -116,6 +118,7 @@ it('allows the two local starter scripts and the exact SDK stylesheet in the dem
   expect(headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
   expect(headers.get('Permissions-Policy')).toBe('usb=(), serial=(), hid=()');
   expect(headers.has('Cross-Origin-Opener-Policy')).toBe(false);
+  expect(headers.has('Cross-Origin-Resource-Policy')).toBe(false);
   const html = readFileSync(new URL('../public/starter/index.html', import.meta.url), 'utf8');
   expect(html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi)).toEqual([
     `<script defer src="/${manifest.file}"></script>`, '<script defer src="/starter/sample.js"></script>',
@@ -135,6 +138,7 @@ it.each(Object.keys(locales))('enforces exact inline element hashes for the %s m
   const enforced = headers.get('Content-Security-Policy')?.split('; ');
   expect(enforced?.slice(0, 3)).toEqual(baseline.split('; '));
   expect(headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+  expect(headers.has('Cross-Origin-Resource-Policy')).toBe(false);
   expect(headers.get('Permissions-Policy')).toBe('usb=(), serial=(), hid=()');
   const html = readFileSync(new URL(`../public${path}`, import.meta.url), 'utf8');
   const elements = [...html.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)];
@@ -181,7 +185,7 @@ it('defines each document header once, even before Next.js merges matching rules
 });
 
 it.each([
-  `/${manifest.file}`, '/widget.js', '/widget.bundle.js', '/widget.v0.3.2.js',
+  `/${manifest.file}`, '/widget.js', '/widget.bundle.js', '/widget.v0.3.2.js', '/widget.v0.3.1.js', '/widget.v0.3.0.js',
   '/downloads/ai-support-starter.zip', '/integration-v4/INICIAR.html', '/_next/static/app.js',
   '/_next/image', '/widget.manifest.json', '/downloads/en-US/release-manifest.json',
   '/starter/sample.js', '/fonts/Inter-OFL.txt',
@@ -189,8 +193,7 @@ it.each([
 ])('keeps document policies off %s', async path => {
   const headers = await headersFor(path);
   for (const name of [
-    'X-Frame-Options', 'Content-Security-Policy', 'Content-Security-Policy-Report-Only',
-    'Permissions-Policy', 'Cross-Origin-Embedder-Policy', 'Cross-Origin-Opener-Policy',
-    'Cross-Origin-Resource-Policy',
+    'X-Frame-Options', 'Content-Security-Policy', 'Content-Security-Policy-Report-Only', 'Permissions-Policy',
+    'Cross-Origin-Embedder-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy',
   ]) expect(headers.has(name)).toBe(false);
 });

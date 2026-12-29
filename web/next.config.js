@@ -17,6 +17,8 @@ function documentHeaders(source, isolateOpener = false, staticPolicy) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Keep the RSC header visible to proxy even when Accept is */*.
+  skipProxyUrlNormalize: true,
   poweredByHeader: false,
   outputFileTracingRoot: require('node:path').join(__dirname, '..'),
   async headers() {

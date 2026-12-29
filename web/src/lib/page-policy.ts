@@ -36,6 +36,7 @@ export function pagePolicy(pathname: string) {
   if (!development) enforced.push(stylePolicy, defaults);
   return {
     configured, isolateOpener,
+    privateDocument: isolateOpener && (section === 'admin' || section === 'workspace'),
     enforced: enforced.join('; '),
     observed: [scripts, stylePolicy, defaults, base].join('; '),
   };

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { NextResponse, type NextRequest } from 'next/server';
 import { localizedArtifact } from './lib/artifact-path';
-import { permissions } from '../document-policy';
+import { permissions, privateResourcePolicy } from '../document-policy';
 import { pagePolicy, staticErrorPolicy } from './lib/page-policy';
 import { defaultLocale, matchAcceptLanguage, matchLocale } from '@ai-support/shared/locales';
 
@@ -53,6 +53,9 @@ export function proxy(request: NextRequest) {
   if (policy.isolateOpener && (!destination || destination === 'document')
     && !request.headers.has('rsc') && !request.headers.get('accept')?.includes('text/x-component')) {
     response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+    if (policy.privateDocument && (request.method === 'GET' || request.method === 'HEAD')) {
+      response.headers.set('Cross-Origin-Resource-Policy', privateResourcePolicy);
+    }
   }
   if (!policy.configured) response.headers.set('Permissions-Policy', permissions);
   response.headers.set('Cache-Control', 'private, no-store');

@@ -641,3 +641,10 @@
 - Order council-supportai-47b814b8. Updated web/document-policy.js, web/src/lib/page-policy.ts and web/src/proxy.ts. Admin HTML now enforces same-origin defaults and nonced styles. COOP covers the verified admin and account pages. Next error styles are allowed by hash, including the client error boundary.
 - Expanded web/src/security-headers.test.ts and scripts/verify-document-headers.mjs. All 531 release tests and 50 packaged example tests passed. Builds, four type checks, npm audit, locale and asset checks, Next and Nginx response checks and the two-origin recovery drill passed.
 - Chromium verified Report-Only and enforcement with both charts, resize, tooltips, 404 and 500 pages. Tested the non-root images behind local TLS with simulated mail, sign-in, workspace, locale, demo iframe, external SDK and cross-origin opener checks. The original scanner responses were unavailable. No alerts were suppressed.
+
+## Support-AI private HTML resource policy, 29 December 2026
+
+- Order council-supportai-0610a4b6. Updated web/document-policy.js, web/src/lib/page-policy.ts and web/src/proxy.ts. Only recognized admin and workspace documents receive the new same-origin resource policy. Signup, errors and public embeds remain outside the rule.
+- Enabled skipProxyUrlNormalize in web/next.config.js. Otherwise Next hides the RSC header and a data request with Accept */* looks like a document. Expanded web/src/security-headers.test.ts and scripts/verify-document-headers.mjs to check the header once on HTML, including through Nginx, and its absence on RSC and public assets.
+- All 583 tests passed (359 server, 132 web, 40 widget and 52 integration examples). Builds, four type checks, audit, locale and asset verification passed. Chromium checked login, signup, workspace, the demo iframe, external SDK and authenticated history recovery with isolated data. The two-origin recovery drill passed.
+- Original URLs and content types for the five Permissions-Policy alerts remain unavailable. No alerts were suppressed.

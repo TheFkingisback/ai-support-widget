@@ -1,5 +1,6 @@
 // Shared by static documents in next.config and request-rendered pages in proxy.
 const permissions = 'usb=(), serial=(), hid=()';
+const privateResourcePolicy = 'same-origin';
 const baseline = "frame-ancestors 'self'; form-action 'self'; base-uri 'self'";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -42,4 +43,4 @@ const manual = [
   "script-src-attr 'unsafe-hashes' 'sha256-MguIPR6qNR8D3B+eAlK+bIRTZe8t3wkOY4B/56Me9FU='",
 ].join('; ');
 
-module.exports = { permissions, baseline, internal, defaults, starter, manual, errorSheet, notFoundSheet, notFoundAttributes };
+module.exports = { permissions, privateResourcePolicy, baseline, internal, defaults, starter, manual, errorSheet, notFoundSheet, notFoundAttributes };
