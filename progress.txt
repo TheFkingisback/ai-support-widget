@@ -648,3 +648,9 @@
 - Enabled skipProxyUrlNormalize in web/next.config.js. Otherwise Next hides the RSC header and a data request with Accept */* looks like a document. Expanded web/src/security-headers.test.ts and scripts/verify-document-headers.mjs to check the header once on HTML, including through Nginx, and its absence on RSC and public assets.
 - All 583 tests passed (359 server, 132 web, 40 widget and 52 integration examples). Builds, four type checks, audit, locale and asset verification passed. Chromium checked login, signup, workspace, the demo iframe, external SDK and authenticated history recovery with isolated data. The two-origin recovery drill passed.
 - Original URLs and content types for the five Permissions-Policy alerts remain unavailable. No alerts were suppressed.
+
+## Support-AI server and tunnel dependencies, 30 December 2026
+
+- Order sec-supportai-1798610474-3cb36a8a. Updated package-lock.json to minimatch 11.0.31, @isaacs/nonrecursive-glob-match 1.1.14 and brace-expansion 5.1.6.
+- Added scripts/verify-tunnel-image.sh. On EDU, use its output as the pinned source for the Support-AI tunnel tag. The Sentinel-Infrastructure image still reports cloudflared 2026.12.2, so the script checks the binary for otlptrace v1.48.0.
+- All 583 tests passed (359 server, 132 web, 40 widget and 52 integration examples). Builds, four type checks, audit, locales, assets, document headers, Chromium recovery and the two-origin drill passed. The non-root server image passed readiness with isolated PostgreSQL and Redis.
