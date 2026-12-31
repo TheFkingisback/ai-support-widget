@@ -660,3 +660,9 @@
 - Order sec-supportai-1798674468-63529ef3. Updated package.json and package-lock.json. Scoped glob 15.0.5 to @fastify/static because 10.1.12 still requests glob 14. Updated the development dependency ws to 8.23.4 for jsdom after the initial audit.
 - All 583 tests passed (359 server, 132 web, 40 widget and 52 integration examples). Builds, four type checks, audit, locales, assets, headers, Chromium recovery and the two-origin drill passed.
 - The non-root server image passed readiness and served the Swagger assets with isolated PostgreSQL and Redis. Its only installed glob was 15.0.5. All 220 installed package versions matched the final lockfile.
+
+## Support-AI glob update, 31 December 2026
+
+- Order sec-supportai-1798690200-17f867e7. Updated the @fastify/static override and lockfile entry for glob from 15.0.5 to 15.0.14 in package.json and package-lock.json.
+- All 583 tests passed (359 server, 132 web, 40 widget and 52 integration examples). Builds, four type checks, audit, locales, assets, document headers, Chromium recovery and the two-origin drill passed.
+- The non-root server image passed readiness and served the Swagger assets with isolated PostgreSQL and Redis. Its only installed glob was 15.0.14. All 220 installed package versions matched the lockfile.
